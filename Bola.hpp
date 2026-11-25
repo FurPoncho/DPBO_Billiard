@@ -119,9 +119,9 @@ public:
             float dpNorm1 = this->Kecepatan.x * nx + this->Kecepatan.y * ny;
             float dpNorm2 = bolaLain.Kecepatan.x * nx + bolaLain.Kecepatan.y * ny;
 
-            // 3. GUARD CLAUSE: Jika bola sudah saling menjauh, JANGAN tukar kecepatan lagi!
+            // 3. GUARD CLAUSE: Jika bola sudah saling menjauh, jangan tukar kecepatan lagi
             if (dpNorm1 - dpNorm2 <= 0.f) {
-                return;
+                return false;
             }
 
             // 4. Tukar momentum normal dengan elastisitas bola billiard
@@ -134,13 +134,8 @@ public:
 
             bolaLain.Kecepatan.x = (tx * dpTan2) + (nx * normBaru2);
             bolaLain.Kecepatan.y = (ty * dpTan2) + (ny * normBaru2);
-<<<<<<< HEAD
-=======
 
-            this->wujud_bola.setPosition(this->getPosisiSFML());
-            bolaLain.wujud_bola.setPosition(bolaLain.getPosisiSFML());
             return true;
->>>>>>> 8d99cd42cb73b2d2fd39fbdba208480ca64e2433
         }
         return false;
     }
