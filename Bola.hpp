@@ -41,6 +41,12 @@ public:
         }
     }
 
+    // Sinkronkan posisi visual SFML otomatis saat posisi diubah (misal respawn foul)
+    void setposisi(Koordinat pos) {
+        Posisi_dia = pos;
+        wujud_bola.setPosition(getPosisiSFML());
+    }
+
     void update(float deltatime) override {
         if (!status_bola) return;
 
@@ -56,35 +62,55 @@ public:
             Kecepatan = {0.f, 0.f};
         }
 
-        // Dinding tidak aktif di dekat mulut lubang, supaya bola bisa masuk ke lubang
-        // yang letaknya di luar tepi kain. Pantulan hanya terjadi kalau bola bergerak MENUJU dinding.
-        if (meja_ref != nullptr && !meja_ref->dekatMulutLubang(Posisi_dia.x, Posisi_dia.y, Kecepatan.x, Kecepatan.y)) {
+        if (meja_ref != nullptr) {
             float koefisien_pantul = -0.85f;
 
-            if (Posisi_dia.x - radius <= meja_ref->getbataskiri()) {
-                Posisi_dia.x = meja_ref->getbataskiri() + radius;
-                if (Kecepatan.x < 0.f) { menyentuhRel_ = true; Kecepatan.x *= koefisien_pantul; }
-            }
-            else if (Posisi_dia.x + radius >= meja_ref->getbataskanan()) {
-                Posisi_dia.x = meja_ref->getbataskanan() - radius;
-                if (Kecepatan.x > 0.f) { menyentuhRel_ = true; Kecepatan.x *= koefisien_pantul; }
-            }
+            if (!meja_ref->dekatMulutLubang(Posisi_dia.x, Posisi_dia.y, Kecepatan.x, Kecepatan.y)) {
+                // Pantulan rel normal di luar mulut lubang
+                if (Posisi_dia.x - radius <= meja_ref->getbataskiri()) {
+                    Posisi_dia.x = meja_ref->getbataskiri() + radius;
+                    if (Kecepatan.x < 0.f) { menyentuhRel_ = true; Kecepatan.x *= koefisien_pantul; }
+                }
+                else if (Posisi_dia.x + radius >= meja_ref->getbataskanan()) {
+                    Posisi_dia.x = meja_ref->getbataskanan() - radius;
+                    if (Kecepatan.x > 0.f) { menyentuhRel_ = true; Kecepatan.x *= koefisien_pantul; }
+                }
 
-            if (Posisi_dia.y - radius <= meja_ref->getbatasatas()) {
-                Posisi_dia.y = meja_ref->getbatasatas() + radius;
-                if (Kecepatan.y < 0.f) { menyentuhRel_ = true; Kecepatan.y *= koefisien_pantul; }
-            }
-            else if (Posisi_dia.y + radius >= meja_ref->getbatasbawah()) {
-                Posisi_dia.y = meja_ref->getbatasbawah() - radius;
-                if (Kecepatan.y > 0.f) { menyentuhRel_ = true; Kecepatan.y *= koefisien_pantul; }
+                if (Posisi_dia.y - radius <= meja_ref->getbatasatas()) {
+                    Posisi_dia.y = meja_ref->getbatasatas() + radius;
+                    if (Kecepatan.y < 0.f) { menyentuhRel_ = true; Kecepatan.y *= koefisien_pantul; }
+                }
+                else if (Posisi_dia.y + radius >= meja_ref->getbatasbawah()) {
+                    Posisi_dia.y = meja_ref->getbatasbawah() - radius;
+                    if (Kecepatan.y > 0.f) { menyentuhRel_ = true; Kecepatan.y *= koefisien_pantul; }
+                }
+            } else {
+                // Dinding pengaman di dalam leher lubang agar bola yang meleset tidak kabur keluar layar
+                float batas_leher = radius * 2.2f;
+
+                if (Posisi_dia.x < meja_ref->getbataskiri() - batas_leher) {
+                    Posisi_dia.x = meja_ref->getbataskiri() - batas_leher;
+                    if (Kecepatan.x < 0.f) Kecepatan.x *= koefisien_pantul;
+                }
+                else if (Posisi_dia.x > meja_ref->getbataskanan() + batas_leher) {
+                    Posisi_dia.x = meja_ref->getbataskanan() + batas_leher;
+                    if (Kecepatan.x > 0.f) Kecepatan.x *= koefisien_pantul;
+                }
+
+                if (Posisi_dia.y < meja_ref->getbatasatas() - batas_leher) {
+                    Posisi_dia.y = meja_ref->getbatasatas() - batas_leher;
+                    if (Kecepatan.y < 0.f) Kecepatan.y *= koefisien_pantul;
+                }
+                else if (Posisi_dia.y > meja_ref->getbatasbawah() + batas_leher) {
+                    Posisi_dia.y = meja_ref->getbatasbawah() + batas_leher;
+                    if (Kecepatan.y > 0.f) Kecepatan.y *= koefisien_pantul;
+                }
             }
         }
 
         wujud_bola.setPosition(getPosisiSFML());
 
-        // Efek menggelinding: putar sprite sebanding TOTAL kecepatan (gabungan x & y), omega = v / radius.
-        // (Tampilan meja dilihat dari atas, jadi arah putar persis sesuai arah gerak secara fisik 3D
-        //  tidak bisa direpresentasikan oleh rotasi 2D biasa -- ini pendekatan visual standar.)
+        // Efek menggelinding visual pada tekstur bola
         float kecepatanSkalar = std::sqrt(Kecepatan.x * Kecepatan.x + Kecepatan.y * Kecepatan.y);
         float kecepatanSudut  = kecepatanSkalar / radius;
         wujud_bola.rotate(sf::radians(kecepatanSudut * deltatime));
@@ -126,7 +152,7 @@ public:
             float dpNorm1 = this->Kecepatan.x * nx + this->Kecepatan.y * ny;
             float dpNorm2 = bolaLain.Kecepatan.x * nx + bolaLain.Kecepatan.y * ny;
 
-            // 3. GUARD CLAUSE: Jika bola sudah saling menjauh, jangan tukar kecepatan lagi
+            // 3. Guard clause: jika bola sudah saling menjauh, jangan tukar kecepatan lagi
             if (dpNorm1 - dpNorm2 <= 0.f) {
                 return false;
             }
