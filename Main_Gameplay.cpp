@@ -291,9 +291,6 @@ int main() {
                         // Susun ulang bola (panggil fungsi lokal)
                         susunBola(daftarBola, &mejaBilliard, titikAwalPutih, titikApex, ptrBola, -1.f);
                         
-                        // Update pointer stik
-                        stick.setBolaPutih(&daftarBola[0]);
-                        
                         std::cout << "[SYSTEM] Pertandingan di-restart!\n";
                     
                     }
