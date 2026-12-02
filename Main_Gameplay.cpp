@@ -248,6 +248,18 @@ int main() {
     // Garis bantu bidikan: 2 titik (dekat bola putih -> memudar ke arah tembakan)
     sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
 
+    // Tombol Restart
+    sf::RectangleShape tombolRestart({250.f, 60.f});
+    tombolRestart.setFillColor(sf::Color(40, 160, 40));
+    tombolRestart.setPosition({835.f, 650.f});
+
+    sf::Text teksRestart(fontHUD, "RESTART MATCH", 32);
+    teksRestart.setFillColor(sf::Color::White);
+    sf::FloatRect tb = teksRestart.getLocalBounds();
+    teksRestart.setOrigin({tb.position.x + tb.size.x/2.f, tb.position.y + tb.size.y/2.f});
+    teksRestart.setPosition({960.f, 680.f});
+    const sf::FloatRect kotakTombolRestart = tombolRestart.getGlobalBounds();
+
     while (Jendela.isOpen()) {
         sf::Vector2i posisiPixelMouse = sf::Mouse::getPosition(Jendela);
         sf::Vector2f posisiDuniaMouse = Jendela.mapPixelToCoords(posisiPixelMouse);
@@ -265,7 +277,27 @@ int main() {
                 if (Tekan->button == sf::Mouse::Button::Left) {
                     if (kotakIkonPause.contains(sf::Vector2f(Tekan->position))) {
                         sedangPause = !sedangPause;
-                    } else if (!sedangPause && wasit.getState() == GameState::Aiming) {
+                    } 
+                    else if (wasit.getState() == GameState::GameOver && 
+                        kotakTombolRestart.contains(sf::Vector2f(Tekan->position))) {
+                        
+                        // Reset wasit
+                        wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);
+                        
+                        // Reset waktu & pause
+                        totalDetikBerjalan = 0.f;
+                        sedangPause = false;
+                        
+                        // Susun ulang bola (panggil fungsi lokal)
+                        susunBola(daftarBola, &mejaBilliard, titikAwalPutih, titikApex, ptrBola, -1.f);
+                        
+                        // Update pointer stik
+                        stick.setBolaPutih(&daftarBola[0]);
+                        
+                        std::cout << "[SYSTEM] Pertandingan di-restart!\n";
+                    
+                    }
+                    else if (!sedangPause && wasit.getState() == GameState::Aiming) {
                         stick.mulaiTarik();
                     }
                 }
@@ -380,6 +412,13 @@ int main() {
             Jendela.draw(overlayPause);
             Jendela.draw(teksPause);
         }
+
+        // === FITUR 4: RENDERING TOMBOL RESTART ===
+        if (wasit.getState() == GameState::GameOver) {
+            Jendela.draw(tombolRestart);
+            Jendela.draw(teksRestart);
+        }
+        // ==========================================
 
         Jendela.display();
     }
