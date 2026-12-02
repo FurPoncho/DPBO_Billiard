@@ -6,6 +6,8 @@
 #include <iostream>
 #include <optional>
 #include <vector>
+#include <sstream>
+#include <iomanip>
 #include "Koordinat.hpp"
 #include "Bentuk.hpp"
 #include "Meja.hpp"
@@ -84,6 +86,17 @@ std::string namaBola(int nomor) {
     if (nomor == 0) return "Bola Putih";
     if (nomor == 8) return "Bola 8";
     return (nomor < 8 ? "Bola Polos " : "Bola Stripes ") + std::to_string(nomor);
+}
+
+// HUD: format detik (float) jadi "MM:SS" untuk tampilan waktu berjalan.
+std::string formatWaktu(float detik) {
+    int totalDetik = static_cast<int>(detik);
+    int menit = totalDetik / 60;
+    int sisaDetik = totalDetik % 60;
+    std::ostringstream oss;
+    oss << std::setw(2) << std::setfill('0') << menit << ":"
+        << std::setw(2) << std::setfill('0') << sisaDetik;
+    return oss.str();
 }
 
 // Susunan nomor bola per baris (apex -> belakang).
@@ -175,11 +188,83 @@ int main() {
     GameState stateSebelumnya = GameState::BallsMoving;
     sf::Clock pewaktu;
 
+    //giliran, skor, waktu, pause, garis bantu bidikan
+    sf::Font fontHUD;
+    const bool adaFont = fontHUD.openFromFile("assets/font/ARIAL.TTF");
+    if (!adaFont) {
+        std::cerr << "[ASET] Gagal memuat assets/font/ARIAL.TTF (HUD teks tidak akan tampil)\n";
+    }
+
+    bool sedangPause = false;
+    float totalDetikBerjalan = 0.f;
+
+    sf::RectangleShape panelGiliran({420.f, 46.f});
+    panelGiliran.setPosition({20.f, 14.f});
+    panelGiliran.setFillColor(sf::Color(0, 0, 0, 150));
+
+    sf::RectangleShape panelSkor({430.f, 64.f});
+    panelSkor.setPosition({460.f, 10.f});
+    panelSkor.setFillColor(sf::Color(0, 0, 0, 150));
+
+    sf::RectangleShape panelWaktu({220.f, 46.f});
+    panelWaktu.setPosition({910.f, 14.f});
+    panelWaktu.setFillColor(sf::Color(0, 0, 0, 150));
+
+    const float PAUSE_X = 1830.f, PAUSE_Y = 14.f, PAUSE_W = 70.f, PAUSE_H = 46.f;
+    sf::RectangleShape panelPause({PAUSE_W, PAUSE_H});
+    panelPause.setPosition({PAUSE_X, PAUSE_Y});
+    panelPause.setFillColor(sf::Color(0, 0, 0, 150));
+    const sf::FloatRect kotakIkonPause({PAUSE_X, PAUSE_Y}, {PAUSE_W, PAUSE_H});
+
+    sf::RectangleShape batangPauseKiri({10.f, 26.f});
+    batangPauseKiri.setPosition({PAUSE_X + 20.f, PAUSE_Y + 10.f});
+    batangPauseKiri.setFillColor(sf::Color::White);
+
+    sf::RectangleShape batangPauseKanan({10.f, 26.f});
+    batangPauseKanan.setPosition({PAUSE_X + 40.f, PAUSE_Y + 10.f});
+    batangPauseKanan.setFillColor(sf::Color::White);
+
+    sf::Text teksGiliran(fontHUD, "", 24);
+    teksGiliran.setPosition({34.f, 22.f});
+
+    sf::Text teksSkor(fontHUD, "", 20);
+    teksSkor.setPosition({472.f, 14.f});
+    teksSkor.setFillColor(sf::Color::White);
+
+    sf::Text teksWaktu(fontHUD, "", 24);
+    teksWaktu.setPosition({928.f, 22.f});
+    teksWaktu.setFillColor(sf::Color::White);
+
+    sf::Text teksPause(fontHUD, "PAUSED", 70);
+    teksPause.setFillColor(sf::Color(255, 215, 0));
+    const sf::FloatRect batasTeksPause = teksPause.getLocalBounds();
+    teksPause.setOrigin({batasTeksPause.position.x + batasTeksPause.size.x / 2.f,
+                          batasTeksPause.position.y + batasTeksPause.size.y / 2.f});
+    teksPause.setPosition({960.f, 540.f});
+
+    sf::RectangleShape overlayPause({1920.f, 1080.f});
+    overlayPause.setFillColor(sf::Color(0, 0, 0, 120));
+
+    // Garis bantu bidikan: 2 titik (dekat bola putih -> memudar ke arah tembakan)
+    sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
+
+    // Tombol Restart
+    sf::RectangleShape tombolRestart({250.f, 60.f});
+    tombolRestart.setFillColor(sf::Color(40, 160, 40));
+    tombolRestart.setPosition({835.f, 650.f});
+
+    sf::Text teksRestart(fontHUD, "RESTART MATCH", 32);
+    teksRestart.setFillColor(sf::Color::White);
+    sf::FloatRect tb = teksRestart.getLocalBounds();
+    teksRestart.setOrigin({tb.position.x + tb.size.x/2.f, tb.position.y + tb.size.y/2.f});
+    teksRestart.setPosition({960.f, 680.f});
+    const sf::FloatRect kotakTombolRestart = tombolRestart.getGlobalBounds();
+
     while (Jendela.isOpen()) {
         sf::Vector2i posisiPixelMouse = sf::Mouse::getPosition(Jendela);
         sf::Vector2f posisiDuniaMouse = Jendela.mapPixelToCoords(posisiPixelMouse);
 
-        if (wasit.getState() == GameState::Aiming) {
+        if (wasit.getState() == GameState::Aiming && !sedangPause) {
             stick.setaktif(true);
             stick.ArahkankeMouse(posisiDuniaMouse);
         }
@@ -189,11 +274,35 @@ int main() {
             if (Kejadian->is<sf::Event::Closed>()) {
                 Jendela.close();
             } else if (const auto* Tekan = Kejadian->getIf<sf::Event::MouseButtonPressed>()) {
-                if (Tekan->button == sf::Mouse::Button::Left && wasit.getState() == GameState::Aiming) {
-                    stick.mulaiTarik();
+                if (Tekan->button == sf::Mouse::Button::Left) {
+                    if (kotakIkonPause.contains(sf::Vector2f(Tekan->position))) {
+                        sedangPause = !sedangPause;
+                    } 
+                    else if (wasit.getState() == GameState::GameOver && 
+                        kotakTombolRestart.contains(sf::Vector2f(Tekan->position))) {
+                        
+                        // Reset wasit
+                        wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);
+                        
+                        // Reset waktu & pause
+                        totalDetikBerjalan = 0.f;
+                        sedangPause = false;
+                        
+                        // Susun ulang bola (panggil fungsi lokal)
+                        susunBola(daftarBola, &mejaBilliard, titikAwalPutih, titikApex, ptrBola, -1.f);
+                        
+                        // Update pointer stik
+                        stick.setBolaPutih(&daftarBola[0]);
+                        
+                        std::cout << "[SYSTEM] Pertandingan di-restart!\n";
+                    
+                    }
+                    else if (!sedangPause && wasit.getState() == GameState::Aiming) {
+                        stick.mulaiTarik();
+                    }
                 }
             } else if (const auto* Lepas = Kejadian->getIf<sf::Event::MouseButtonReleased>()) {
-                if (Lepas->button == sf::Mouse::Button::Left && wasit.getState() == GameState::Aiming) {
+                if (Lepas->button == sf::Mouse::Button::Left && !sedangPause && wasit.getState() == GameState::Aiming) {
                     sf::Vector2f dorongan = stick.lepas_tembak();
                     if (dorongan.x != 0.f || dorongan.y != 0.f) {
                         daftarBola[0].pukul(dorongan);
@@ -203,8 +312,11 @@ int main() {
             }
         }
 
-        wasit.update(daftarBola, deltatime);
-        stick.update(deltatime);
+        if (!sedangPause) {
+            wasit.update(daftarBola, deltatime);
+            stick.update(deltatime);
+            totalDetikBerjalan += deltatime;
+        }
 
         // Log status ke terminal setiap kali fase giliran berubah
         if (wasit.getState() != stateSebelumnya) {
@@ -239,6 +351,74 @@ int main() {
             daftarBola[i].kirim_ke_jendela(Jendela);
         }
         stick.kirim_ke_jendela(Jendela);
+
+        // ---- Garis bantu bidikan (cuma tampil saat giliran membidik & tidak pause) ----
+        if (wasit.getState() == GameState::Aiming && !sedangPause) {
+            sf::Vector2f posisiBolaPutih = daftarBola[0].getPosisiSFML();
+            sf::Vector2f arahBidik = posisiDuniaMouse - posisiBolaPutih;
+            float panjangArah = std::sqrt(arahBidik.x * arahBidik.x + arahBidik.y * arahBidik.y);
+            if (panjangArah > 1.f) {
+                sf::Vector2f arahSatuan = arahBidik / panjangArah;
+                const float PANJANG_GARIS_BANTU = 1200.f;
+                garisBantu[0].position = posisiBolaPutih;
+                garisBantu[0].color    = sf::Color(255, 255, 255, 180);
+                garisBantu[1].position = posisiBolaPutih + arahSatuan * PANJANG_GARIS_BANTU;
+                garisBantu[1].color    = sf::Color(255, 255, 255, 0);
+                Jendela.draw(garisBantu);
+            }
+        }
+
+        // ---- HUD: highlight giliran, scoreboard Solids/Stripes, waktu, ikon pause ----
+        Jendela.draw(panelGiliran);
+        Jendela.draw(panelSkor);
+        Jendela.draw(panelWaktu);
+        Jendela.draw(panelPause);
+        Jendela.draw(batangPauseKiri);
+        Jendela.draw(batangPauseKanan);
+
+        std::string statusGiliran;
+        sf::Color warnaGiliran;
+        if (wasit.getState() == GameState::GameOver) {
+            statusGiliran = "GAME OVER - PEMENANG PLAYER " + std::to_string(wasit.getWinner());
+            warnaGiliran  = sf::Color(255, 215, 0);
+        } else {
+            statusGiliran = "GILIRAN: PLAYER " + std::to_string(wasit.getCurrentPlayer());
+            warnaGiliran  = (wasit.getCurrentPlayer() == 1) ? sf::Color(90, 190, 255) : sf::Color(255, 150, 60);
+        }
+        teksGiliran.setString(statusGiliran);
+        teksGiliran.setFillColor(warnaGiliran);
+        Jendela.draw(teksGiliran);
+
+        int skorSolid = 0, skorStripe = 0;
+        std::string pemainSolid = "-", pemainStripe = "-";
+        for (int p = 1; p <= 2; ++p) {
+            GrupBola grupPemainIni = wasit.getGrupPemain(p);
+            if (grupPemainIni == GrupBola::Polos) {
+                pemainSolid = "P" + std::to_string(p);
+                skorSolid   = wasit.getScore(p);
+            } else if (grupPemainIni == GrupBola::Stripes) {
+                pemainStripe = "P" + std::to_string(p);
+                skorStripe   = wasit.getScore(p);
+            }
+        }
+        teksSkor.setString("SOLIDS  (" + pemainSolid  + ")  " + std::to_string(skorSolid)  + "/7\n"
+                            "STRIPES (" + pemainStripe + ")  " + std::to_string(skorStripe) + "/7");
+        Jendela.draw(teksSkor);
+
+        teksWaktu.setString("Waktu: " + formatWaktu(totalDetikBerjalan));
+        Jendela.draw(teksWaktu);
+
+        if (sedangPause) {
+            Jendela.draw(overlayPause);
+            Jendela.draw(teksPause);
+        }
+
+        // === FITUR 4: RENDERING TOMBOL RESTART ===
+        if (wasit.getState() == GameState::GameOver) {
+            Jendela.draw(tombolRestart);
+            Jendela.draw(teksRestart);
+        }
+        // ==========================================
 
         Jendela.display();
     }

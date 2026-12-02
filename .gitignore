@@ -8,3 +8,7 @@ game
 *.exe
 Learn/
 PILE/
+Makefile
+test.cpp
+test.hpp
+PILE/

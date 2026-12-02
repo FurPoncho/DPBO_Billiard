@@ -81,6 +81,13 @@ public:
         }
 
         wujud_bola.setPosition(getPosisiSFML());
+
+        // Efek menggelinding: putar sprite sebanding TOTAL kecepatan (gabungan x & y), omega = v / radius.
+        // (Tampilan meja dilihat dari atas, jadi arah putar persis sesuai arah gerak secara fisik 3D
+        //  tidak bisa direpresentasikan oleh rotasi 2D biasa -- ini pendekatan visual standar.)
+        float kecepatanSkalar = std::sqrt(Kecepatan.x * Kecepatan.x + Kecepatan.y * Kecepatan.y);
+        float kecepatanSudut  = kecepatanSkalar / radius;
+        wujud_bola.rotate(sf::radians(kecepatanSudut * deltatime));
     }
 
     // Mengembalikan true kalau kedua bola benar-benar bertabrakan pada pemanggilan ini.
