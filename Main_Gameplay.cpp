@@ -1,4 +1,5 @@
 #include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -140,6 +141,73 @@ void susunBola(std::vector<Bola>& daftarBola, const Meja* meja,
     }
 }
 
+struct EfekSuara {
+    sf::SoundBuffer bufPukul;
+    sf::SoundBuffer bufPantul;
+    sf::SoundBuffer bufMasuk;
+
+    std::optional<sf::Sound> pukul;
+    std::optional<sf::Sound> pantul;
+    std::optional<sf::Sound> masuk;
+
+    bool muat(const std::string& pathPukul, const std::string& pathPantul, const std::string& pathMasuk) {
+        if (!bufPukul.loadFromFile(pathPukul) ||
+            !bufPantul.loadFromFile(pathPantul) ||
+            !bufMasuk.loadFromFile(pathMasuk)) {
+            std::cerr << "[AUDIO] Gagal memuat salah satu file efek suara.\n";
+            return false;
+        }
+        pukul.emplace(bufPukul);
+        pantul.emplace(bufPantul);
+        masuk.emplace(bufMasuk);
+        return true;
+    }
+};
+
+// Cek tabrakan untuk semua pasangan bola aktif (j = i + 1 agar tidak dicek dua kali)
+bool prosesTabrakanSemuaBola(std::vector<Bola>& daftarBola) {
+    bool adaTabrakan = false;
+    for (size_t i = 0; i < daftarBola.size(); ++i) {
+        if (!daftarBola[i].isAktif()) continue;
+        for (size_t j = i + 1; j < daftarBola.size(); ++j) {
+            if (!daftarBola[j].isAktif()) continue;
+            if (daftarBola[i].cekTabrakanBola(daftarBola[j])) {
+                adaTabrakan = true;
+            }
+        }
+    }
+    return adaTabrakan;
+}
+
+// Cek apakah ada bola aktif yang masuk ke lubang
+int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Lubang>& daftarLubang,
+                          Koordinat titikAwalPutih) {
+    int jumlahMasuk = 0;
+
+    for (size_t i = 0; i < daftarBola.size(); ++i) {
+        Bola& bola = daftarBola[i];
+        if (!bola.isAktif()) continue;
+
+        for (size_t l = 0; l < daftarLubang.size(); ++l) {
+            if (daftarLubang[l].Apakah_bola_masuk(bola)) {
+                bola.setKecepatan({0.f, 0.f});
+                ++jumlahMasuk;
+
+                if (bola.getNomor() == 0) {
+                    // Sesuaikan bagian ini dengan method/akses posisi pada class Bentuk milikmu
+                    bola.setposisi(titikAwalPutih);
+                } else {
+                    bola.setStatus(false);
+                }
+
+                break;
+            }
+        }
+    }
+
+    return jumlahMasuk;
+}
+
 }  // namespace
 
 int main() {
@@ -260,6 +328,13 @@ int main() {
     teksRestart.setPosition({960.f, 680.f});
     const sf::FloatRect kotakTombolRestart = tombolRestart.getGlobalBounds();
 
+    EfekSuara sfx;
+    const bool adaAudio = sfx.muat(
+    "assets/sfx_billiard/bola_hit3.wav",      // ganti sesuai nama file audio pukul
+    "assets/sfx_billiard/bola_tabrak2.wav",  // ganti sesuai nama file audio pantulan
+    "assets/sfx_billiard/bola_masuk.wav"    // ganti sesuai nama file audio bola masuk
+        );
+
     while (Jendela.isOpen()) {
         sf::Vector2i posisiPixelMouse = sf::Mouse::getPosition(Jendela);
         sf::Vector2f posisiDuniaMouse = Jendela.mapPixelToCoords(posisiPixelMouse);
@@ -304,6 +379,9 @@ int main() {
                     if (dorongan.x != 0.f || dorongan.y != 0.f) {
                         daftarBola[0].pukul(dorongan);
                         wasit.onShotTaken(daftarBola);
+                        if (adaAudio && sfx.pukul) {
+                            sfx.pukul->play();
+                            }
                     }
                 }
             }
@@ -332,6 +410,22 @@ int main() {
                           << " (Skor P1: " << wasit.getScore(1)
                           << " - P2: " << wasit.getScore(2) << ")\n";
             }
+        }
+
+        for (size_t i = 0; i < daftarBola.size(); ++i) {
+            if (!daftarBola[i].isAktif()) continue;
+            daftarBola[i].update(deltatime);
+            daftarBola[i].ambilDanResetRel(); // tetap panggil agar flag internal di-reset
+        }
+
+        bool adaTabrakanBola = prosesTabrakanSemuaBola(daftarBola);
+        int bolaMasuk = prosesBolaMasukLubang(daftarBola, lubangBilliard, titikAwalPutih);
+
+        if (adaTabrakanBola && adaAudio && sfx.pantul) {
+            sfx.pantul->play();
+        }
+        if (bolaMasuk > 0 && adaAudio && sfx.masuk) {
+            sfx.masuk->play();
         }
 
         Jendela.clear(sf::Color(30, 30, 30));
