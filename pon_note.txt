@@ -25,3 +25,16 @@ init structue: sprites, sounds, text (size, origin, position)
 process method is seperate
 
 draw: sprites, texts (wow that's it. just 2 vector list to draw)
+
+
+
+Error Journey:
+git rm --cache
+for when accientally push file that shouldn't be pushed
+
+ // always follow, size, origin, position 
+        texts[0].setCharacterSize(180);
+        // center that bitch
+        texts[0].setOrigin({texts[0].getLocalBounds().size.x/2,texts[0].getLocalBounds().size.y/2});
+        texts[0].setPosition({800,250});
+        texts[0].setRotation(sf::degrees(-10));

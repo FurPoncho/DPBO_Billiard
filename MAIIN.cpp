@@ -1,149 +1,16 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
-#include <map>
 #include <memory>
 #include <stack>
 #include <vector>
 #include <string>
 #include <optional>
+#include <h/layar.hpp>
+#include <h/man_layar.hpp>
+#include <h/man_asset.hpp>
 
 #include <iostream>
 // #include "test.hpp"
-
-class Layar {
-    public:
-    Layar (){};
-    virtual ~Layar (){};
-    
-    virtual void Init () = 0;
-    virtual void Process () = 0;
-    // rename to SPF later for consistency
-    virtual void Update (const sf::Time& deltaTime) = 0;
-    virtual void Draw () = 0;
-    
-    virtual void Pause (){};
-    virtual void Start (){};
-};
-
-class Manage_Layar {
-    public:
-    Manage_Layar():
-    di_tambah(false),
-    di_ganti(false),
-    di_hapus(false),
-    di_hapusSemua(false)
-    {}
-    ~Manage_Layar(){}
-
-    void Tambah(std::unique_ptr<Layar> layar_untuk_ditambah, bool ganti = false){
-        di_tambah = true;
-        the_layarBaru = std::move(layar_untuk_ditambah);
-        di_ganti = ganti;
-    }
-    void Hapus () {
-        di_hapus = true;
-    }
-    void HapusSemua (){
-        di_hapusSemua = true;
-        di_hapus = false ;
-    }
-    
-    void ProsesLayar (){
-        if (di_hapusSemua){
-            while (!the_stack.empty())
-            {
-                the_stack.pop();
-            }
-            di_hapusSemua = false;
-        }
-        else if (di_hapus && (!the_stack.empty())){
-            the_stack.pop();
-            if (!the_stack.empty())
-            {
-                the_stack.top()->Start();
-            }
-            di_hapus = false;
-        }
-        if (di_tambah){
-            if (di_ganti && (!the_stack.empty()))
-            {
-                the_stack.pop();
-                di_ganti = false;
-            }
-            if (!the_stack.empty())
-            {
-                the_stack.top()->Pause();
-            }
-            the_stack.push(std::move(the_layarBaru));
-            the_stack.top()->Init();
-            the_stack.top()->Start();
-            di_tambah = false;
-        }
-    }
-    
-    std::unique_ptr<Layar> &GetLayarTeratas(){
-        return the_stack.top();
-    }
-    bool ApakahStackKosong() const {
-        return the_stack.empty();
-    }
-
-    private:
-    // need stack to maintain game after going into pause state. could've used vector, 
-    // but since its LIFO might as well make use of the stack std header
-    std::stack<std::unique_ptr<Layar>> the_stack;
-    std::unique_ptr<Layar> the_layarBaru;
-
-    bool di_tambah;
-    bool di_ganti;
-    bool di_hapus;
-    bool di_hapusSemua;
-
-};
-
-class Manage_asset {
-    public:
-        std::vector<std::shared_ptr<sf::Sound>> sounds;
-
-        Manage_asset(){}
-        ~Manage_asset(){}
-
-        void AddTexture(int id, const std::string &filePath, bool wantRepeated = false){
-            auto texture = std::make_unique<sf::Texture>();
-            if (texture->loadFromFile(filePath)){
-                texture->setRepeated(wantRepeated);
-                textures[id]=std::move(texture);
-            }
-        };
-        void AddFont(int id, const std::string &filePath){
-            auto font = std::make_unique<sf::Font>();
-            if (font->openFromFile(filePath)){
-                fonts[id]=std::move(font);
-            }
-        };
-        void AddSoundBuffer(int id,const std::string &filePath){
-            auto buffer = std::make_unique<sf::SoundBuffer>();
-            if (buffer->loadFromFile(filePath)){
-                buffers[id]=std::move(buffer);
-            }
-        }
-
-        const sf::Texture &GetTexture(int id) const{
-            return *(textures.at(id).get());
-        };
-        const sf::Font &GetFont(int id) const{
-            return *(fonts.at(id).get());
-        };
-        const sf::SoundBuffer &GetBuffer(int id) const{
-            return *(buffers.at(id).get());
-        };
-            
-    private:
-        std::map<int,std::unique_ptr<sf::Texture>> textures;
-        std::map<int,std::unique_ptr<sf::Font>> fonts;
-        std::map<int,std::unique_ptr<sf::SoundBuffer>> buffers; 
-        
-};
 
 struct Context {
     std::unique_ptr<sf::RenderWindow> the_window;
@@ -156,9 +23,11 @@ struct Context {
     }
 };  
 
-
 class Layar_Bermain : public Layar {
     private:
+    int mode_background;
+    int p1;
+    int p2;
     std::shared_ptr<Context> the_context;
     std::vector<sf::Text> texts;
     std::vector<std::string> strings;
@@ -171,10 +40,35 @@ class Layar_Bermain : public Layar {
     ~Layar_Bermain(){};
 
     void Init() override{
-        // imports
+        mode_background = 0;
+        p1 = 1;
+        p2 = 0;
+        
         the_context->the_asset->AddTexture(50,"assets/bg/Layar_Bermain.png");
+
+        the_context->the_asset->AddTexture(51,"assets/images/1.png");
+        the_context->the_asset->AddTexture(52,"assets/images/2.png");
+        the_context->the_asset->AddTexture(53,"assets/images/3.png");
+        the_context->the_asset->AddTexture(54,"assets/images/4.png");
+        the_context->the_asset->AddTexture(55,"assets/images/5.png");
+        the_context->the_asset->AddTexture(56,"assets/images/6.png");
+        the_context->the_asset->AddTexture(61,"assets/images/11.png");
+        the_context->the_asset->AddTexture(62,"assets/images/12.png");
+        the_context->the_asset->AddTexture(63,"assets/images/13.png");
+        the_context->the_asset->AddTexture(64,"assets/images/14.png");
+        the_context->the_asset->AddTexture(65,"assets/images/15.png");
+        the_context->the_asset->AddTexture(66,"assets/images/16.png");
+
         sf::Sprite sprite1(the_context->the_asset->GetTexture(50));
         sprites.push_back(sprite1);
+        sprite1.setTexture(the_context->the_asset->GetTexture(51));
+        sprites.push_back(sprite1);
+        sprites[1].setTextureRect(sf::IntRect({0,0},{320,80}));
+        sprite1.setTexture(the_context->the_asset->GetTexture(61));
+        sprites.push_back(sprite1);
+        sprites[2].setTextureRect(sf::IntRect({0,0},{320,80}));
+        sprites[2].setPosition({1279,819});
+        // sprites[2].set;
 
 
         if (the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing){
@@ -196,18 +90,59 @@ class Layar_Bermain : public Layar {
     };
     
     void Process() override ;
+
     void Update(const sf::Time& deltaTime) override {
+        switch (mode_background)
+        {
+        case 0:
+            // untuk kalo mau interaksi dengan bg
+            break;
         
+        default:
+            break;
+        }
+        switch (p1)
+        {
+        case 1:
+            sprites[1].setTexture(the_context->the_asset->GetTexture(51));
+            break;
+        case 2:
+        sprites[1].setTexture(the_context->the_asset->GetTexture(52));
+        break;
+        case 3:
+        sprites[1].setTexture(the_context->the_asset->GetTexture(53));
+        break;
+        case 4:
+        sprites[1].setTexture(the_context->the_asset->GetTexture(54));
+        break;
+        case 5:
+        sprites[1].setTexture(the_context->the_asset->GetTexture(55));
+        break;
+        case 6:
+        sprites[1].setTexture(the_context->the_asset->GetTexture(56));
+        break;
+        default:
+            break;
+        }
+        switch (p2)
+        {
+        case 0:
+            /* code */
+            break;
+        
+        default:
+            break;
+        }
     };
     void Draw() override{
         the_context->the_window->clear();
         for (const auto& thing : sprites) {
             the_context->the_window->draw(thing);
         }
-        for (const auto& thing : texts) {
-            // std::cout<<thing.getString().toAnsiString()<<"\n";
-            the_context->the_window->draw(thing);
-        }
+        // for (const auto& thing : texts) {
+        //     // std::cout<<thing.getString().toAnsiString()<<"\n";
+        //     the_context->the_window->draw(thing);
+        // }
         the_context->the_window->display();
     };
 };
@@ -415,7 +350,25 @@ void Layar_Bermain::Process (){
                 else {
                     the_context->the_asset->sounds[0]->play();
                 }
-                break;                                                                                     
+                break;     
+            case sf::Keyboard::Scancode::Num1:
+                p1 = 1;
+                break;
+            case sf::Keyboard::Scancode::Num2:
+                p1 = 2;
+                break;
+            case sf::Keyboard::Scancode::Num3:
+                p1 = 3;
+                break;
+            case sf::Keyboard::Scancode::Num4:
+                p1 = 4;
+                break;
+            case sf::Keyboard::Scancode::Num5:
+                p1 = 5;
+                break;
+            case sf::Keyboard::Scancode::Num6:
+                p1 = 6;
+                break;
             default:                                                                                         
                 break;                                                                                       
             }                                                                                                
@@ -574,7 +527,10 @@ public:
     the_context(std::make_shared<Context>()) {
         the_context->the_window->create(sf::VideoMode({1600,900}),"Top Down Billiard",sf::Style::Close);
         the_context->the_window->setView(sf::View(sf::FloatRect({0.f, 0.f},{1600.f, 900.f})));
-        the_context->the_layar->Tambah(std::make_unique<Layar_Menu>(the_context));
+        // the_context->the_layar->Tambah(std::make_unique<Layar_Menu>(the_context));
+        the_context->the_layar->Tambah(std::make_unique<Layar_Bermain>(the_context));
+
+
         // 3.1 newest feature, but we already implemented the old way, sunk cost fallacy
         // the_context->the_window->setFramerateLimit(30);
 
@@ -618,8 +574,6 @@ private:
 };
 
 int main (){
-    // tes hmm;
-    // std::cout<<hmm.wow(2,3);
     Game game;
     game.Run();
 }
