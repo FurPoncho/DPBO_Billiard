@@ -381,7 +381,7 @@ int main() {
                     if (kotakIkonPause.contains(posisiKlik)) {
                         sedangPause = !sedangPause;
                     } 
-                    else if (wasit.getState() == GameState::GameOver && 
+                    else if ((wasit.getState() == GameState::GameOver || sedangPause) &&
                              kotakTombolRestart.contains(posisiKlik)) {
                         
                         wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);
@@ -507,16 +507,15 @@ int main() {
         teksGiliran.setFillColor(warnaGiliran);
         Jendela.draw(teksGiliran);
 
-        int skorSolid = 0, skorStripe = 0;
+        int skorSolid = wasit.getJumlahMasuk(GrupBola::Polos);
+        int skorStripe = wasit.getJumlahMasuk(GrupBola::Stripes);
         std::string pemainSolid = "-", pemainStripe = "-";
         for (int p = 1; p <= 2; ++p) {
             GrupBola grupPemainIni = wasit.getGrupPemain(p);
             if (grupPemainIni == GrupBola::Polos) {
                 pemainSolid = "P" + std::to_string(p);
-                skorSolid   = wasit.getScore(p);
             } else if (grupPemainIni == GrupBola::Stripes) {
                 pemainStripe = "P" + std::to_string(p);
-                skorStripe   = wasit.getScore(p);
             }
         }
         teksSkor.setString("SOLIDS  (" + pemainSolid  + ")  " + std::to_string(skorSolid)  + "/7\n"
@@ -531,7 +530,7 @@ int main() {
             Jendela.draw(teksPause);
         }
 
-        if (wasit.getState() == GameState::GameOver) {
+        if (wasit.getState() == GameState::GameOver || sedangPause) {
             Jendela.draw(tombolRestart);
             Jendela.draw(teksRestart);
         }

@@ -32,6 +32,8 @@ public:
     int  getCurrentPlayer() const { return currentPlayer_; }
     // Skor = jumlah bola grup pemain yang sudah masuk lubang (0 selama meja masih terbuka).
     int  getScore(int player) const;
+    // Jumlah bola satu grup (Polos/Stripes) yang sudah masuk lubang, tetap terhitung walau meja masih terbuka.
+    int  getJumlahMasuk(GrupBola g) const { return g == GrupBola::Belum ? 0 : pocketedByGroup_[g == GrupBola::Polos ? 0 : 1]; }
     int  getWinner() const { return winner_; }
     bool wasFoul() const { return lastFoul_; }
     const std::string& getFoulReason() const { return foulReason_; }
