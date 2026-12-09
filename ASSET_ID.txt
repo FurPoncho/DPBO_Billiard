@@ -18,7 +18,24 @@ TEXTURES
 
 50 = Layar_Bermain.png
 
-70 = Layar_Pause_...
+p1:
+51
+52
+53
+54
+55
+56
+
+p2:
+61
+62
+63
+64
+65
+66
+
+
+
 
 90 = Layar_Pengaturan_...
 

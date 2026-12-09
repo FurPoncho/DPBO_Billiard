@@ -23,6 +23,10 @@ void Layar_Bermain::Init()
     the_context->the_asset->AddTexture(64,"assets/images/14.png");
     the_context->the_asset->AddTexture(65,"assets/images/15.png");
     the_context->the_asset->AddTexture(66,"assets/images/16.png");
+
+    the_context->the_asset->AddTexture(71,"assets/images/table.png");
+    the_context->the_asset->AddTexture(71,"assets/images/table.png");
+    the_context->the_asset->AddTexture(71,"assets/images/table.png");
     
     sf::Sprite sprite1(the_context->the_asset->GetTexture(50));
     sprites.push_back(sprite1);

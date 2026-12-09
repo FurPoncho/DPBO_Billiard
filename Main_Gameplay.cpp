@@ -233,7 +233,7 @@ void ubahFullscreen(sf::RenderWindow& jendela, bool& sedangFullscreen) {
 }  // namespace
 
 // kalo mau jalanin oldmain : ubah 'oldmain' jadi "main" dan ubah 'Main' jadi 'old main'
-int oldmain() {
+int main() {
     bool sedangFullscreen = false; 
     sf::RenderWindow Jendela(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
@@ -543,7 +543,7 @@ int oldmain() {
 }
 
 // blm intgrasi 
-int main(){
+int oldmain(){
     Game game;
     game.Run();
 }
