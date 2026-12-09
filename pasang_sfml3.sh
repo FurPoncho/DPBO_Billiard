@@ -10,19 +10,20 @@ SRC="$HOME/.cache/sfml-src"
 echo "== 1/4 Memasang paket pendukung (butuh sudo)"
 sudo apt update
 sudo apt install -y build-essential cmake git pkg-config \
-    libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev libgl1-mesa-dev
+    libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev libgl1-mesa-dev \
+    libopenal-dev libflac-dev libvorbis-dev libogg-dev
 sudo apt install -y libfreetype-dev || sudo apt install -y libfreetype6-dev
 
 echo "== 2/4 Mengunduh SFML $VERSI"
 rm -rf "$SRC"
 git clone --depth 1 --branch "$VERSI" https://github.com/SFML/SFML.git "$SRC"
 
-echo "== 3/4 Konfigurasi dan kompilasi (audio & network dimatikan agar tidak butuh OpenAL)"
+echo "== 3/4 Konfigurasi dan kompilasi (audio dinyalakan karena game memakai efek suara; network dimatikan)"
 cmake -S "$SRC" -B "$SRC/build" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
     -DBUILD_SHARED_LIBS=ON \
-    -DSFML_BUILD_AUDIO=OFF -DSFML_BUILD_NETWORK=OFF \
+    -DSFML_BUILD_AUDIO=ON -DSFML_BUILD_NETWORK=OFF \
     -DSFML_BUILD_EXAMPLES=OFF -DSFML_BUILD_DOC=OFF -DSFML_BUILD_TEST_SUITE=OFF
 cmake --build "$SRC/build" -j"$(nproc)"
 

@@ -210,12 +210,52 @@ int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Luban
     return jumlahMasuk;
 }
 
+// ---- Skala layar & fullscreen ----
+// Semua koordinat game memakai ruang logis 1920x1080. View ini menskalakannya ke
+// ukuran jendela berapa pun dengan letterbox, sehingga proporsi 16:9 tetap terjaga.
+const sf::Vector2f UKURAN_LOGIS(1920.f, 1080.f);
+const sf::Vector2u UKURAN_JENDELA(1280u, 720u);   // ukuran awal mode jendela
+const char* const JUDUL_JENDELA = "Simulasi Billiard";
+
+void aturLetterbox(sf::RenderWindow& jendela) {
+    const sf::Vector2u ukuran = jendela.getSize();
+    if (ukuran.x == 0 || ukuran.y == 0) return;
+
+    const float rasioJendela = static_cast<float>(ukuran.x) / static_cast<float>(ukuran.y);
+    const float rasioLogis   = UKURAN_LOGIS.x / UKURAN_LOGIS.y;
+
+    sf::FloatRect viewport({0.f, 0.f}, {1.f, 1.f});
+    if (rasioJendela > rasioLogis) {            // jendela lebih lebar: bar kiri-kanan
+        viewport.size.x     = rasioLogis / rasioJendela;
+        viewport.position.x = (1.f - viewport.size.x) / 2.f;
+    } else {                                    // jendela lebih tinggi: bar atas-bawah
+        viewport.size.y     = rasioJendela / rasioLogis;
+        viewport.position.y = (1.f - viewport.size.y) / 2.f;
+    }
+
+    sf::View tampilan(sf::FloatRect({0.f, 0.f}, UKURAN_LOGIS));
+    tampilan.setViewport(viewport);
+    jendela.setView(tampilan);
+}
+
+void ubahFullscreen(sf::RenderWindow& jendela, bool& sedangFullscreen) {
+    sedangFullscreen = !sedangFullscreen;
+    if (sedangFullscreen) {
+        jendela.create(sf::VideoMode::getDesktopMode(), JUDUL_JENDELA, sf::Style::Default, sf::State::Fullscreen);
+    } else {
+        jendela.create(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
+    }
+    jendela.setFramerateLimit(60);
+    aturLetterbox(jendela);
+}
+
 }  // namespace
 
 int main() {
-    std::cout<<"hi";
-    sf::RenderWindow Jendela(sf::VideoMode(sf::Vector2u{1920, 1080}), "Simulasi Billiard", sf::Style::Default, sf::State::Windowed);
+    bool sedangFullscreen = false;   // F11 untuk bolak-balik fullscreen
+    sf::RenderWindow Jendela(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
+    aturLetterbox(Jendela);
 
     // ---- Muat aset gambar ----
     sf::Texture texLatar, texMeja, texCue;
@@ -351,13 +391,20 @@ int main() {
         while (const std::optional<sf::Event> Kejadian = Jendela.pollEvent()) {
             if (Kejadian->is<sf::Event::Closed>()) {
                 Jendela.close();
+            } else if (Kejadian->is<sf::Event::Resized>()) {
+                aturLetterbox(Jendela);
+            } else if (const auto* Tombol = Kejadian->getIf<sf::Event::KeyPressed>()) {
+                if (Tombol->code == sf::Keyboard::Key::F11) {
+                    ubahFullscreen(Jendela, sedangFullscreen);
+                }
             } else if (const auto* Tekan = Kejadian->getIf<sf::Event::MouseButtonPressed>()) {
                 if (Tekan->button == sf::Mouse::Button::Left) {
-                    if (kotakIkonPause.contains(sf::Vector2f(Tekan->position))) {
+                    const sf::Vector2f posisiKlik = Jendela.mapPixelToCoords(Tekan->position);
+                    if (kotakIkonPause.contains(posisiKlik)) {
                         sedangPause = !sedangPause;
                     } 
                     else if (wasit.getState() == GameState::GameOver && 
-                        kotakTombolRestart.contains(sf::Vector2f(Tekan->position))) {
+                        kotakTombolRestart.contains(posisiKlik)) {
                         
                         // Reset wasit
                         wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);

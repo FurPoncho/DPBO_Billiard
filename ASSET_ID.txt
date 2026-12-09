@@ -10,7 +10,7 @@ TEXTURES
 12 = Layar_Menu_2.png
 13 = Layar_Menu_3.png
 
-30 = Layar_Setup.png
+30 = Layar_setup.png
 31 = 
 32 = 
 33 = 
@@ -28,4 +28,3 @@ BUFFERS
 
 SOUNDS
 [0] = bgm_utama.ogg
-

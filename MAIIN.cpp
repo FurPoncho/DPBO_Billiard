@@ -162,7 +162,7 @@ class Layar_Setup : public Layar {
 
     void Init() override{
         // imports
-        the_context->the_asset->AddTexture(30,"assets/bg/Layar_Setup.png");
+        the_context->the_asset->AddTexture(30,"assets/bg/Layar_setup.png");
         sf::Sprite sprite1(the_context->the_asset->GetTexture(30));
         sprites.push_back(sprite1);
         
