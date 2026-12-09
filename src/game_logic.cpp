@@ -82,7 +82,26 @@ void GameLogic::checkPockets(std::vector<Bola>& balls) {
             if (pockets_[j].Apakah_bola_masuk(balls[i])) {
                 masuk = true;
                 break;
-            }
+            } else {
+                    // ================== TAMBAHKAN DI SINI ==================
+                    std::cout << "Bola " << nomor << " masuk! (Ke lubang: " 
+                              << pocket.getPosisiLubang() << ")" << std::endl;
+                    // =======================================================
+
+                    pocketedOrder_.push_back(nomor);
+                    
+                    bola.setStatus(false);             
+                    bola.setKecepatan({0.f, 0.f});
+                    
+                    if (nomor >= 1 && nomor <= 7) {
+                        pocketedByGroup_[0]++;         // Tambah skor Polos
+                    } else if (nomor >= 9 && nomor <= 15) {
+                        pocketedByGroup_[1]++;         // Tambah skor Stripes
+                    }
+                    
+                    bolaMasukFrameIni_++;              
+                }
+                break; 
         }
 
         if (!masuk) continue;
