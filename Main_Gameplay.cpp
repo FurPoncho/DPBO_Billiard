@@ -1,5 +1,6 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
+
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -9,6 +10,7 @@
 #include <vector>
 #include <sstream>
 #include <iomanip>
+
 #include "Koordinat.hpp"
 #include "Bentuk.hpp"
 #include "Meja.hpp"
@@ -16,6 +18,14 @@
 #include "Lubang.hpp"
 #include "cue.hpp"
 #include "game_logic.hpp"
+
+#include <h/layar.hpp>
+#include <h/man_layar.hpp>
+#include <h/man_asset.hpp>
+#include <h/Game.hpp>
+
+
+
 
 
 
@@ -251,7 +261,8 @@ void ubahFullscreen(sf::RenderWindow& jendela, bool& sedangFullscreen) {
 
 }  // namespace
 
-int main() {
+// kalo mau jalanin oldmain : ubah 'oldmain' jadi "main" dan ubah 'Main' jadi 'old main'
+int oldmain() {
     bool sedangFullscreen = false;   // F11 untuk bolak-balik fullscreen
     sf::RenderWindow Jendela(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
@@ -561,8 +572,23 @@ int main() {
         }
         // ==========================================
 
+
+
+
+
+
+
+
+
+
         Jendela.display();
     }
 
     return 0;
+}
+
+// blm intgrasi 
+int main(){
+    Game game;
+    game.Run();
 }
