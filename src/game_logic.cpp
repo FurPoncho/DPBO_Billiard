@@ -83,7 +83,7 @@ void GameLogic::checkPockets(std::vector<Bola>& balls) {
                 masuk = true;
                 break;
             } else {
-                    // ================== TAMBAHKAN DI SINI ==================
+                    // ================== Perbaikan utk tambahan poin masuk bola ==================
                     std::cout << "Bola " << nomor << " masuk! (Ke lubang: " 
                               << pocket.getPosisiLubang() << ")" << std::endl;
                     // =======================================================
