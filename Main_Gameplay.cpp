@@ -194,6 +194,16 @@ int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Luban
     return jumlahMasuk;
 }
 
+// Jumlah bola yang masih aktif di meja. Dipakai untuk mendeteksi bola yang baru masuk lubang
+// (dinonaktifkan oleh wasit) tanpa mengubah status bola, supaya skor tidak hilang.
+int hitungBolaAktif(const std::vector<Bola>& daftarBola) {
+    int jumlah = 0;
+    for (size_t i = 0; i < daftarBola.size(); ++i) {
+        if (daftarBola[i].isAktif()) ++jumlah;
+    }
+    return jumlah;
+}
+
 const sf::Vector2f UKURAN_LOGIS(1920.f, 1080.f);
 const sf::Vector2u UKURAN_JENDELA(1280u, 720u);
 const char* const JUDUL_JENDELA = "Simulasi Billiard";
@@ -409,6 +419,7 @@ int main() {
             }
         }
 
+        const int jumlahAktifSebelum = hitungBolaAktif(daftarBola);
         if (!sedangPause) {
             wasit.update(daftarBola, deltatime);
             stick.update(deltatime);
@@ -441,7 +452,9 @@ int main() {
         }
 
         bool adaTabrakanBola = prosesTabrakanSemuaBola(daftarBola);
-        int bolaMasuk = prosesBolaMasukLubang(daftarBola, lubangBilliard, titikAwalPutih);
+        // Bola masuk lubang ditentukan wasit (checkPockets). Jangan nonaktifkan bola di sini,
+        // kalau tidak bola hilang sebelum sempat dihitung ke skor.
+        const int bolaMasuk = jumlahAktifSebelum - hitungBolaAktif(daftarBola);
 
         if (adaTabrakanBola && adaAudio && sfx.pantul) {
             sfx.pantul->play();
