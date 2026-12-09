@@ -78,30 +78,13 @@ void GameLogic::checkPockets(std::vector<Bola>& balls) {
         if (!balls[i].isAktif()) continue;
 
         bool masuk = false;
+        size_t lubangMasuk = 0;
         for (size_t j = 0; j < pockets_.size(); ++j) {
             if (pockets_[j].Apakah_bola_masuk(balls[i])) {
                 masuk = true;
+                lubangMasuk = j;
                 break;
-            } else {
-                    // ================== Perbaikan utk tambahan poin masuk bola ==================
-                    std::cout << "Bola " << nomor << " masuk! (Ke lubang: " 
-                              << pocket.getPosisiLubang() << ")" << std::endl;
-                    // =======================================================
-
-                    pocketedOrder_.push_back(nomor);
-                    
-                    bola.setStatus(false);             
-                    bola.setKecepatan({0.f, 0.f});
-                    
-                    if (nomor >= 1 && nomor <= 7) {
-                        pocketedByGroup_[0]++;         // Tambah skor Polos
-                    } else if (nomor >= 9 && nomor <= 15) {
-                        pocketedByGroup_[1]++;         // Tambah skor Stripes
-                    }
-                    
-                    bolaMasukFrameIni_++;              
-                }
-                break; 
+            }
         }
 
         if (!masuk) continue;
@@ -110,6 +93,11 @@ void GameLogic::checkPockets(std::vector<Bola>& balls) {
         balls[i].setKecepatan({0.f, 0.f});
 
         int n = balls[i].getNomor();
+
+        // Log bola masuk (tambahan Ezra, dipindah ke sini agar tidak menghitung skor dua kali)
+        std::cout << "Bola " << n << " masuk! (Ke lubang: "
+                  << pockets_[lubangMasuk].getPosisiLubang() << ")" << std::endl;
+
         if (n == 0) {
             cuePocketedThisTurn_ = true;
         } else {
