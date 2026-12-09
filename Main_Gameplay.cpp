@@ -15,7 +15,9 @@
 #include "Bola.hpp"
 #include "Lubang.hpp"
 #include "cue.hpp"
-#include "game_logic.H"
+#include "game_logic.hpp"
+
+
 
 namespace {
 
@@ -211,6 +213,7 @@ int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Luban
 }  // namespace
 
 int main() {
+    std::cout<<"hi";
     sf::RenderWindow Jendela(sf::VideoMode(sf::Vector2u{1920, 1080}), "Simulasi Billiard", sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
 

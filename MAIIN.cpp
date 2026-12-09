@@ -532,7 +532,7 @@ public:
 
 
         // 3.1 newest feature, but we already implemented the old way, sunk cost fallacy
-        // the_context->the_window->setFramerateLimit(30);
+        // the_context->the_window->setFramerateLimit(60);
 
         the_context->the_asset->AddSoundBuffer(1,"assets/sfx_billiard/bgm_utama.ogg");
         auto sound1 = std::make_shared<sf::Sound>(the_context->the_asset->GetBuffer(1));

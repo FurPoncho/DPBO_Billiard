@@ -1,4 +1,4 @@
-#include "game_logic.H"
+#include "game_logic.hpp"
 
 GameLogic::GameLogic(const std::vector<Lubang>& pockets, Koordinat cueStartPos, Koordinat footSpot)
     : pockets_(pockets), cueStartPos_(cueStartPos), footSpot_(footSpot) {}
