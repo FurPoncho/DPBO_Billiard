@@ -18,6 +18,9 @@ Game biliar 8-Ball 2D berbasis **C++17 dan SFML 3**, dibuat untuk tugas mata kul
 | Mengarahkan stik | Gerakkan mouse |
 | Mengisi kekuatan | Tahan klik kiri |
 | Menembak | Lepas klik kiri |
+| Fullscreen / jendela | F11 |
+
+Game dirender pada ruang 1920x1080 dan diskalakan otomatis (letterbox, proporsi 16:9 terjaga) ke ukuran jendela apa pun. Jendela awal berukuran 1280x720.
 
 Stik akan muncul kembali setelah semua bola berhenti bergerak dan giliran pemain berikutnya dimulai. Status giliran, foul, dan skor dicetak ke terminal setiap kali fase permainan berubah.
 
@@ -46,8 +49,8 @@ GameLogic     : wasit permainan (giliran, grup bola, foul, skor, menang/kalah)
 ├── Lubang.hpp           # Lubang meja
 ├── cue.hpp              # Stik pemukul
 ├── Koordinat.hpp        # Struktur posisi (x, y)
-├── assets/images/       # Aset gambar meja, bola, dan stik (PNG)
-├── font/                # Font yang dipakai UI
+├── assets/              # images/ (meja, bola, stik), bg/ (layar menu), font/, sfx_billiard/ (suara)
+├── h/                   # Header layar dan asset manager (dipakai MAIIN.cpp)
 ├── pasang_sfml3.sh      # Script sekali-jalan untuk memasang SFML 3 ke ~/sfml-3
 ├── cek_proyek.sh        # Script diagnosis kelengkapan proyek
 └── Makefile
@@ -58,7 +61,7 @@ GameLogic     : wasit permainan (giliran, grup bola, foul, skor, menang/kalah)
 ## Persyaratan
 
 - Compiler C++17 atau lebih baru (g++)
-- [SFML 3.x](https://www.sfml-dev.org/) — kode memakai API SFML 3 (`sf::State`, `Event::getIf`, dll), **tidak kompatibel** dengan SFML 2
+- [SFML 3.x](https://www.sfml-dev.org/) (modul graphics, window, system, dan audio) — kode memakai API SFML 3 (`sf::State`, `Event::getIf`, dll), **tidak kompatibel** dengan SFML 2
 
 ### Memasang SFML 3 (WSL/Ubuntu)
 
@@ -68,17 +71,21 @@ Paket `libsfml-dev` di repo Ubuntu umumnya masih versi 2.x, jadi pasang SFML 3 d
 bash pasang_sfml3.sh
 ```
 
+Script ini juga memasang paket pendukung audio (OpenAL, FLAC, Vorbis, Ogg) karena game memakai efek suara.
+
 ## Kompilasi dan Menjalankan
 
 ```bash
 make run SFML_PREFIX=$HOME/sfml-3
 ```
 
+Jalankan dari folder root proyek, karena aset dimuat lewat path relatif (`assets/...`).
+
 Atau manual:
 
 ```bash
 g++ -std=c++17 -I$HOME/sfml-3/include Main_Gameplay.cpp game_logic.cpp -o billiard \
-    -L$HOME/sfml-3/lib -Wl,-rpath,$HOME/sfml-3/lib -lsfml-graphics -lsfml-window -lsfml-system
+    -L$HOME/sfml-3/lib -Wl,-rpath,$HOME/sfml-3/lib -lsfml-graphics -lsfml-audio -lsfml-window -lsfml-system
 ./billiard
 ```
 
