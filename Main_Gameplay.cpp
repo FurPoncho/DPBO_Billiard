@@ -17,31 +17,22 @@
 #include "cue.hpp"
 #include "game_logic.hpp"
 
-
-
 namespace {
 
 constexpr float RADIUS_BOLA = 20.f;
 
 // ====== Geometri sesuai assets/images/table.png (1820x1028 px) ======
-// Gambar meja digambar apa adanya (skala 1:1) di tengah jendela 1920x1080.
-// Semua angka di bawah hasil ukur piksel pada gambar, lalu digeser OFFSET_MEJA.
 const Koordinat OFFSET_MEJA(50.f, 26.f);
-
-// Area kain (batas pantul bola) = tepi dalam bantalan hijau muda: x 117..1703, y 117..911 di gambar.
-const float KAIN_KIRI = OFFSET_MEJA.x + 117.f;    // 167
-const float KAIN_ATAS = OFFSET_MEJA.y + 117.f;    // 143
+const float KAIN_KIRI = OFFSET_MEJA.x + 117.f;    
+const float KAIN_ATAS = OFFSET_MEJA.y + 117.f;    
 const float KAIN_LEBAR  = 1586.f;
 const float KAIN_TINGGI = 794.f;
 
-// Garis putih di gambar (x=1348) ada di SISI KANAN, jadi break dilakukan dari kanan
-// dan segitiga disusun di sisi kiri (foot spot = 1/4 panjang kain dari kiri).
-const float GARIS_BREAK_X = OFFSET_MEJA.x + 1348.f;                  // 1398
-const float FOOT_SPOT_X   = KAIN_KIRI + 0.25f * KAIN_LEBAR;         // 563.5
-const float TENGAH_Y      = KAIN_ATAS + KAIN_TINGGI / 2.f;           // 540
+const float GARIS_BREAK_X = OFFSET_MEJA.x + 1348.f;                  
+const float FOOT_SPOT_X   = KAIN_KIRI + 0.25f * KAIN_LEBAR;         
+const float TENGAH_Y      = KAIN_ATAS + KAIN_TINGGI / 2.f;           
 
 struct DataLubang { float x, y, rTangkap, rMulut; const char* nama; };
-// rTangkap = bola dianggap masuk kalau pusatnya sedekat ini; rMulut = area di mana dinding dimatikan.
 const DataLubang DATA_LUBANG[6] = {
     { OFFSET_MEJA.x +   85.f, OFFSET_MEJA.y +  97.f, 44.f, 110.f, "Kiri Atas"    },
     { OFFSET_MEJA.x + 899.5f, OFFSET_MEJA.y +  74.f, 38.f, 100.f, "Tengah Atas"  },
@@ -53,26 +44,23 @@ const DataLubang DATA_LUBANG[6] = {
 
 bool muatTekstur(sf::Texture& tekstur, const std::string& path) {
     if (!tekstur.loadFromFile(path)) {
-        std::cerr << "[ASET] Gagal memuat " << path
-                  << " (jalankan program dari folder yang berisi assets/)\n";
+        std::cerr << "[ASET] Gagal memuat " << path << " (jalankan program dari folder yang berisi assets/)\n";
         return false;
     }
     tekstur.setSmooth(true);
     return true;
 }
 
-// Warna dasar bola 1-7 (polos). Bola 9-15 memakai warna yang sama tapi dicerahkan
-// sebagai penanda sementara sebelum tekstur stripes dipasang (Langkah 5).
 sf::Color warnaDasar(int nomor) {
     switch (nomor) {
-        case 1: return sf::Color(255, 205, 0);   // kuning
-        case 2: return sf::Color(0, 70, 180);    // biru
-        case 3: return sf::Color(210, 30, 30);   // merah
-        case 4: return sf::Color(90, 40, 140);   // ungu
-        case 5: return sf::Color(240, 120, 20);  // oranye
-        case 6: return sf::Color(0, 120, 60);    // hijau
-        case 7: return sf::Color(120, 20, 30);   // marun
-        default: return sf::Color::Black;        // bola 8
+        case 1: return sf::Color(255, 205, 0);
+        case 2: return sf::Color(0, 70, 180);
+        case 3: return sf::Color(210, 30, 30);
+        case 4: return sf::Color(90, 40, 140);
+        case 5: return sf::Color(240, 120, 20);
+        case 6: return sf::Color(0, 120, 60);
+        case 7: return sf::Color(120, 20, 30);
+        default: return sf::Color::Black;
     }
 }
 
@@ -80,7 +68,6 @@ sf::Color warnaBola(int nomor) {
     if (nomor == 8) return sf::Color(20, 20, 20);
     if (nomor <= 7) return warnaDasar(nomor);
     sf::Color c = warnaDasar(nomor - 8);
-    // campur 55% putih supaya terlihat beda dari bola polos
     auto cerah = [](std::uint8_t v) { return static_cast<std::uint8_t>(v + (255 - v) * 0.55f); };
     return sf::Color(cerah(c.r), cerah(c.g), cerah(c.b));
 }
@@ -91,7 +78,6 @@ std::string namaBola(int nomor) {
     return (nomor < 8 ? "Bola Polos " : "Bola Stripes ") + std::to_string(nomor);
 }
 
-// HUD: format detik (float) jadi "MM:SS" untuk tampilan waktu berjalan.
 std::string formatWaktu(float detik) {
     int totalDetik = static_cast<int>(detik);
     int menit = totalDetik / 60;
@@ -102,9 +88,6 @@ std::string formatWaktu(float detik) {
     return oss.str();
 }
 
-// Susunan nomor bola per baris (apex -> belakang).
-// Aturan 8-Ball: bola 8 di tengah baris ke-3, dua sudut belakang
-// harus satu polos dan satu stripes.
 const int FORMASI[5][5] = {
     { 1 },
     { 9, 7 },
@@ -113,12 +96,6 @@ const int FORMASI[5][5] = {
     { 4, 14, 15, 5, 11 }
 };
 
-// Mengisi (ulang) daftarBola: indeks 0 = bola putih, indeks 1..15 = bola sasaran.
-// Dipakai juga untuk Restart (Langkah 4).
-// PENTING: reserve(16) menjaga alamat memori elemen tetap sama, jadi pointer
-// &daftarBola[0] yang dipegang objek cue tidak jadi dangling setelah clear().
-// 'tekstur'[n] = tekstur bola nomor n (0 = putih); nullptr -> pakai warna polos.
-// 'arah' = +1 kalau baris segitiga melebar ke kanan dari apex, -1 kalau ke kiri.
 void susunBola(std::vector<Bola>& daftarBola, const Meja* meja,
                Koordinat titikAwalPutih, Koordinat titikApex,
                const std::array<const sf::Texture*, 16>& tekstur, float arah) {
@@ -128,8 +105,8 @@ void susunBola(std::vector<Bola>& daftarBola, const Meja* meja,
     daftarBola.emplace_back(titikAwalPutih, RADIUS_BOLA, sf::Color::White,
                             namaBola(0), 0, meja, tekstur[0]);
 
-    const float jarakKolom = std::sqrt(3.f) * RADIUS_BOLA;  // jarak antar baris segitiga
-    const float jarakBola  = 2.f * RADIUS_BOLA + 0.5f;      // celah kecil biar tidak overlap
+    const float jarakKolom = std::sqrt(3.f) * RADIUS_BOLA;
+    const float jarakBola  = 2.f * RADIUS_BOLA + 0.5f;
 
     for (int kolom = 0; kolom < 5; ++kolom) {
         const int jumlah = kolom + 1;
@@ -166,7 +143,6 @@ struct EfekSuara {
     }
 };
 
-// Cek tabrakan untuk semua pasangan bola aktif (j = i + 1 agar tidak dicek dua kali)
 bool prosesTabrakanSemuaBola(std::vector<Bola>& daftarBola) {
     bool adaTabrakan = false;
     for (size_t i = 0; i < daftarBola.size(); ++i) {
@@ -181,7 +157,6 @@ bool prosesTabrakanSemuaBola(std::vector<Bola>& daftarBola) {
     return adaTabrakan;
 }
 
-// Cek apakah ada bola aktif yang masuk ke lubang
 int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Lubang>& daftarLubang,
                           Koordinat titikAwalPutih) {
     int jumlahMasuk = 0;
@@ -196,25 +171,19 @@ int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Luban
                 ++jumlahMasuk;
 
                 if (bola.getNomor() == 0) {
-                    // Sesuaikan bagian ini dengan method/akses posisi pada class Bentuk milikmu
                     bola.setposisi(titikAwalPutih);
                 } else {
-                    bola.setStatus(false);
+                    bola.setStatus(false); // <-- Ini yang membuat isAktif() menjadi false
                 }
-
                 break;
             }
         }
     }
-
     return jumlahMasuk;
 }
 
-// ---- Skala layar & fullscreen ----
-// Semua koordinat game memakai ruang logis 1920x1080. View ini menskalakannya ke
-// ukuran jendela berapa pun dengan letterbox, sehingga proporsi 16:9 tetap terjaga.
 const sf::Vector2f UKURAN_LOGIS(1920.f, 1080.f);
-const sf::Vector2u UKURAN_JENDELA(1280u, 720u);   // ukuran awal mode jendela
+const sf::Vector2u UKURAN_JENDELA(1280u, 720u);
 const char* const JUDUL_JENDELA = "Simulasi Billiard";
 
 void aturLetterbox(sf::RenderWindow& jendela) {
@@ -225,10 +194,10 @@ void aturLetterbox(sf::RenderWindow& jendela) {
     const float rasioLogis   = UKURAN_LOGIS.x / UKURAN_LOGIS.y;
 
     sf::FloatRect viewport({0.f, 0.f}, {1.f, 1.f});
-    if (rasioJendela > rasioLogis) {            // jendela lebih lebar: bar kiri-kanan
+    if (rasioJendela > rasioLogis) {
         viewport.size.x     = rasioLogis / rasioJendela;
         viewport.position.x = (1.f - viewport.size.x) / 2.f;
-    } else {                                    // jendela lebih tinggi: bar atas-bawah
+    } else {
         viewport.size.y     = rasioJendela / rasioLogis;
         viewport.position.y = (1.f - viewport.size.y) / 2.f;
     }
@@ -252,12 +221,11 @@ void ubahFullscreen(sf::RenderWindow& jendela, bool& sedangFullscreen) {
 }  // namespace
 
 int main() {
-    bool sedangFullscreen = false;   // F11 untuk bolak-balik fullscreen
+    bool sedangFullscreen = false;
     sf::RenderWindow Jendela(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
     aturLetterbox(Jendela);
 
-    // ---- Muat aset gambar ----
     sf::Texture texLatar, texMeja, texCue;
     std::array<sf::Texture, 16> texBola;
     std::array<const sf::Texture*, 16> ptrBola;
@@ -275,7 +243,6 @@ int main() {
     std::optional<sf::Sprite> latar;
     if (adaLatar) latar.emplace(texLatar);
 
-    // ---- Meja & lubang ----
     Meja mejaBilliard(Koordinat(KAIN_KIRI, KAIN_ATAS), KAIN_TINGGI, KAIN_LEBAR, 40.f);
     if (adaMeja) mejaBilliard.pasangTekstur(texMeja, OFFSET_MEJA);
 
@@ -286,20 +253,19 @@ int main() {
         mejaBilliard.tambahMulutLubang(Koordinat(d.x, d.y), d.rMulut);
     }
 
-    // Bola putih di garis break (kanan), apex segitiga di foot spot (kiri), baris melebar ke kiri.
     Koordinat titikAwalPutih(GARIS_BREAK_X, TENGAH_Y);
     Koordinat titikApex(FOOT_SPOT_X, TENGAH_Y);
 
     std::vector<Bola> daftarBola;
     susunBola(daftarBola, &mejaBilliard, titikAwalPutih, titikApex, ptrBola, -1.f);
 
-    cue stick(&daftarBola[0], 480.f, 9.f);   // 480x9 = proporsi cue.png (640x12)
+    cue stick(&daftarBola[0], 480.f, 9.f);
     if (adaCue) stick.setTexture(&texCue);
+    
     GameLogic wasit(lubangBilliard, titikAwalPutih, titikApex);
     GameState stateSebelumnya = GameState::BallsMoving;
     sf::Clock pewaktu;
 
-    //giliran, skor, waktu, pause, garis bantu bidikan
     sf::Font fontHUD;
     const bool adaFont = fontHUD.openFromFile("assets/font/ARIAL.TTF");
     if (!adaFont) {
@@ -356,7 +322,6 @@ int main() {
     sf::RectangleShape overlayPause({1920.f, 1080.f});
     overlayPause.setFillColor(sf::Color(0, 0, 0, 120));
 
-    // Garis bantu bidikan: 2 titik (dekat bola putih -> memudar ke arah tembakan)
     sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
 
     // Tombol Restart
@@ -373,10 +338,10 @@ int main() {
 
     EfekSuara sfx;
     const bool adaAudio = sfx.muat(
-    "assets/sfx_billiard/bola_hit3.wav",      // ganti sesuai nama file audio pukul
-    "assets/sfx_billiard/bola_tabrak2.wav",  // ganti sesuai nama file audio pantulan
-    "assets/sfx_billiard/bola_masuk.wav"    // ganti sesuai nama file audio bola masuk
-        );
+        "assets/sfx_billiard/bola_hit3.wav",
+        "assets/sfx_billiard/bola_tabrak2.wav",
+        "assets/sfx_billiard/bola_masuk.wav"
+    );
 
     while (Jendela.isOpen()) {
         sf::Vector2i posisiPixelMouse = sf::Mouse::getPosition(Jendela);
@@ -404,20 +369,14 @@ int main() {
                         sedangPause = !sedangPause;
                     } 
                     else if (wasit.getState() == GameState::GameOver && 
-                        kotakTombolRestart.contains(posisiKlik)) {
+                             kotakTombolRestart.contains(posisiKlik)) {
                         
-                        // Reset wasit
                         wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);
-                        
-                        // Reset waktu & pause
                         totalDetikBerjalan = 0.f;
                         sedangPause = false;
-                        
-                        // Susun ulang bola (panggil fungsi lokal)
                         susunBola(daftarBola, &mejaBilliard, titikAwalPutih, titikApex, ptrBola, -1.f);
                         
                         std::cout << "[SYSTEM] Pertandingan di-restart!\n";
-                    
                     }
                     else if (!sedangPause && wasit.getState() == GameState::Aiming) {
                         stick.mulaiTarik();
@@ -431,7 +390,7 @@ int main() {
                         wasit.onShotTaken(daftarBola);
                         if (adaAudio && sfx.pukul) {
                             sfx.pukul->play();
-                            }
+                        }
                     }
                 }
             }
@@ -443,7 +402,6 @@ int main() {
             totalDetikBerjalan += deltatime;
         }
 
-        // Log status ke terminal setiap kali fase giliran berubah
         if (wasit.getState() != stateSebelumnya) {
             stateSebelumnya = wasit.getState();
             if (stateSebelumnya == GameState::Aiming) {
@@ -462,10 +420,11 @@ int main() {
             }
         }
 
+        // Update fisika bola
         for (size_t i = 0; i < daftarBola.size(); ++i) {
             if (!daftarBola[i].isAktif()) continue;
             daftarBola[i].update(deltatime);
-            daftarBola[i].ambilDanResetRel(); // tetap panggil agar flag internal di-reset
+            daftarBola[i].ambilDanResetRel();
         }
 
         bool adaTabrakanBola = prosesTabrakanSemuaBola(daftarBola);
@@ -482,18 +441,24 @@ int main() {
         if (latar) Jendela.draw(*latar);
         mejaBilliard.kirim_ke_jendela(Jendela);
 
-        // Lubang sudah tergambar di table.png; gambar manual hanya kalau tekstur meja gagal dimuat
         if (!adaMeja) {
             for (size_t i = 0; i < lubangBilliard.size(); ++i) {
                 lubangBilliard[i].kirim_ke_jendela(Jendela);
             }
         }
+        
+        // ============================================================
+        // PERBAIKAN: Hanya gambar bola yang masih aktif (isAktif == true)
+        // ============================================================
         for (size_t i = 0; i < daftarBola.size(); ++i) {
-            daftarBola[i].kirim_ke_jendela(Jendela);
+            if (daftarBola[i].isAktif()) { 
+                daftarBola[i].kirim_ke_jendela(Jendela);
+            }
         }
+        // ============================================================
+
         stick.kirim_ke_jendela(Jendela);
 
-        // ---- Garis bantu bidikan (cuma tampil saat giliran membidik & tidak pause) ----
         if (wasit.getState() == GameState::Aiming && !sedangPause) {
             sf::Vector2f posisiBolaPutih = daftarBola[0].getPosisiSFML();
             sf::Vector2f arahBidik = posisiDuniaMouse - posisiBolaPutih;
@@ -509,7 +474,6 @@ int main() {
             }
         }
 
-        // ---- HUD: highlight giliran, scoreboard Solids/Stripes, waktu, ikon pause ----
         Jendela.draw(panelGiliran);
         Jendela.draw(panelSkor);
         Jendela.draw(panelWaktu);
@@ -554,12 +518,10 @@ int main() {
             Jendela.draw(teksPause);
         }
 
-        // === FITUR 4: RENDERING TOMBOL RESTART ===
         if (wasit.getState() == GameState::GameOver) {
             Jendela.draw(tombolRestart);
             Jendela.draw(teksRestart);
         }
-        // ==========================================
 
         Jendela.display();
     }
