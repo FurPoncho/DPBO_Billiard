@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include <h/Game.hpp>
+#include <h/man_window.hpp>
 #include <h/man_layar.hpp>
 #include <h/man_asset.hpp>
 
@@ -13,7 +14,7 @@
 #ifndef Con
 #define Con
 struct Context {
-    std::unique_ptr<sf::RenderWindow> the_window;
+    std::unique_ptr<Manage_Window> the_window;
     std::unique_ptr<Manage_Layar> the_layar;
     std::unique_ptr<Manage_asset> the_asset;
     Context(){

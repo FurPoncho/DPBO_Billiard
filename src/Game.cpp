@@ -4,8 +4,7 @@
 
 Game::Game():the_context(std::make_shared<Context>()) 
 {
-        the_context->the_window->create(sf::VideoMode({1600,900}),"Top Down Billiard",sf::Style::Close);
-        the_context->the_window->setView(sf::View(sf::FloatRect({0.f, 0.f},{1600.f, 900.f})));
+    // AAHHH, they saka use 1920 by 1080. 
         // the_context->the_layar->Tambah(std::make_unique<Layar_Menu>(the_context));
         the_context->the_layar->Tambah(std::make_unique<Layar_Bermain>(the_context));
 
@@ -30,7 +29,7 @@ void Game::Run(){
         sf::Clock clock;
         sf::Time TimeSinceLastFrame = sf::Time::Zero;
     
-        while (the_context->the_window->isOpen()){
+        while (the_context->the_window->isWindowOpen()){
             TimeSinceLastFrame += clock.restart();
             while (TimeSinceLastFrame > SPF){
                 TimeSinceLastFrame -= SPF;
@@ -42,7 +41,7 @@ void Game::Run(){
                     the_context->the_layar->GetLayarTeratas()->Draw();
                 }
                 else{
-                    the_context->the_window->close();
+                    the_context->the_window->windowClose();
                 }              
             } 
         }

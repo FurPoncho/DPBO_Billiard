@@ -3,8 +3,10 @@
 #include <memory>
 #include <h/layar.hpp>
 
+// Trigger warning: this files contains 'bah#sa ind#nes#a'
 
-class Manage_Layar {
+class Manage_Layar 
+{
     public:
     Manage_Layar():
     di_tambah(false),

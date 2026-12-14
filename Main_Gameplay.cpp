@@ -19,10 +19,10 @@
 #include "cue.hpp"
 #include "game_logic.hpp"
 
-#include <h/layar.hpp>
-#include <h/man_layar.hpp>
-#include <h/man_asset.hpp>
-#include <h/Game.hpp>
+// #include <h/layar.hpp>
+// #include <h/man_layar.hpp>
+// #include <h/man_asset.hpp>
+// #include <h/Game.hpp>
 
 
 
@@ -552,10 +552,11 @@ int main() {
     }
 
     return 0;
-}
+};
 
 // blm intgrasi 
-int oldmain(){
-    Game game;
-    game.Run();
-}
+// int oldmain(){
+//     Game game;
+//     game.Run();
+//     return 0;
+// };
