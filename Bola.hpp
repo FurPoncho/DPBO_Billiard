@@ -3,6 +3,7 @@
 #include "Meja.hpp"
 #include <string>
 #include <cmath>
+#include <algorithm>
 
 class Bola : public Bentuk {
 private:
@@ -65,7 +66,11 @@ public:
         if (meja_ref != nullptr) {
             float koefisien_pantul = -0.85f;
 
-            if (!meja_ref->dekatMulutLubang(Posisi_dia.x, Posisi_dia.y, Kecepatan.x, Kecepatan.y)) {
+            // Jarak yang masih bisa ditempuh sebelum berhenti: v / k, dengan k = -60 * ln(0.992) per detik
+            // (gesekan di atas), dikurangi ambang berhenti 3 px/s.
+            const float lajuSkalar  = std::sqrt(Kecepatan.x * Kecepatan.x + Kecepatan.y * Kecepatan.y);
+            const float jarakHenti  = std::max(0.f, lajuSkalar - 3.f) / 0.4817f;
+            if (!meja_ref->dekatMulutLubang(Posisi_dia.x, Posisi_dia.y, Kecepatan.x, Kecepatan.y, jarakHenti)) {
                 // Pantulan rel normal di luar mulut lubang
                 if (Posisi_dia.x - radius <= meja_ref->getbataskiri()) {
                     Posisi_dia.x = meja_ref->getbataskiri() + radius;

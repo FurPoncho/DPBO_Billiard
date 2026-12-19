@@ -49,6 +49,7 @@ void GameLogic::update(std::vector<Bola>& balls, float dt) {
     for (size_t i = 0; i < balls.size(); ++i) {
         for (size_t j = i + 1; j < balls.size(); ++j) {
             if (balls[i].cekTabrakanBola(balls[j])) {
+                ballCollisionFlag_ = true;
                 // Sentuhan pertama bola putih = bola sasaran yang pertama kali ditabrak
                 if (firstContact_ == -1) {
                     if (balls[i].getNomor() == 0)      firstContact_ = balls[j].getNomor();
@@ -90,6 +91,7 @@ void GameLogic::checkPockets(std::vector<Bola>& balls) {
         if (!masuk) continue;
 
         balls[i].setStatus(false);
+        ++pocketedCountFlag_;
         balls[i].setKecepatan({0.f, 0.f});
 
         int n = balls[i].getNomor();

@@ -43,6 +43,11 @@ public:
     bool isTableOpen() const { return grup_[0] == GrupBola::Belum; }
     bool isBreakShot() const { return breakPending_; }
 
+    // Penanda untuk efek suara di luar wasit: dibaca lalu direset (sekali per frame).
+    // Wasit satu-satunya yang menjalankan fisika, jadi hanya dia yang tahu kapan terjadi tabrakan/bola masuk.
+    bool consumeBallCollision() { bool r = ballCollisionFlag_; ballCollisionFlag_ = false; return r; }
+    int  consumePocketedCount() { int r = pocketedCountFlag_; pocketedCountFlag_ = 0; return r; }
+
     static GrupBola grupDariNomor(int nomor);
     static bool allBallsStopped(const std::vector<Bola>& balls);
 
@@ -77,4 +82,8 @@ private:
 
     bool lastFoul_ = false;
     std::string foulReason_;
+
+    // Penanda untuk efek suara (lihat consume*)
+    bool ballCollisionFlag_ = false;
+    int  pocketedCountFlag_ = 0;
 };

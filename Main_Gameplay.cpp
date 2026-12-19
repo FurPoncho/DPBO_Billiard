@@ -155,55 +155,6 @@ struct EfekSuara {
     }
 };
 
-bool prosesTabrakanSemuaBola(std::vector<Bola>& daftarBola) {
-    bool adaTabrakan = false;
-    for (size_t i = 0; i < daftarBola.size(); ++i) {
-        if (!daftarBola[i].isAktif()) continue;
-        for (size_t j = i + 1; j < daftarBola.size(); ++j) {
-            if (!daftarBola[j].isAktif()) continue;
-            if (daftarBola[i].cekTabrakanBola(daftarBola[j])) {
-                adaTabrakan = true;
-            }
-        }
-    }
-    return adaTabrakan;
-}
-
-int prosesBolaMasukLubang(std::vector<Bola>& daftarBola, const std::vector<Lubang>& daftarLubang,
-                          Koordinat titikAwalPutih) {
-    int jumlahMasuk = 0;
-
-    for (size_t i = 0; i < daftarBola.size(); ++i) {
-        Bola& bola = daftarBola[i];
-        if (!bola.isAktif()) continue;
-
-        for (size_t l = 0; l < daftarLubang.size(); ++l) {
-            if (daftarLubang[l].Apakah_bola_masuk(bola)) {
-                bola.setKecepatan({0.f, 0.f});
-                ++jumlahMasuk;
-
-                if (bola.getNomor() == 0) {
-                    bola.setposisi(titikAwalPutih);
-                } else {
-                    bola.setStatus(false); // <-- Ini yang membuat isAktif() menjadi false
-                }
-                break;
-            }
-        }
-    }
-    return jumlahMasuk;
-}
-
-// Jumlah bola yang masih aktif di meja. Dipakai untuk mendeteksi bola yang baru masuk lubang
-// (dinonaktifkan oleh wasit) tanpa mengubah status bola, supaya skor tidak hilang.
-int hitungBolaAktif(const std::vector<Bola>& daftarBola) {
-    int jumlah = 0;
-    for (size_t i = 0; i < daftarBola.size(); ++i) {
-        if (daftarBola[i].isAktif()) ++jumlah;
-    }
-    return jumlah;
-}
-
 const sf::Vector2f UKURAN_LOGIS(1920.f, 1080.f);
 const sf::Vector2u UKURAN_JENDELA(1280u, 720u);
 const char* const JUDUL_JENDELA = "Simulasi Billiard";
@@ -273,7 +224,7 @@ int main() {
     for (int i = 0; i < 6; ++i) {
         const DataLubang& d = DATA_LUBANG[i];
         lubangBilliard.emplace_back(Koordinat(d.x, d.y), d.rTangkap, sf::Color::Black, d.nama);
-        mejaBilliard.tambahMulutLubang(Koordinat(d.x, d.y), d.rMulut);
+        mejaBilliard.tambahMulutLubang(Koordinat(d.x, d.y), d.rMulut, d.rTangkap);
     }
 
     Koordinat titikAwalPutih(GARIS_BREAK_X, TENGAH_Y);
@@ -419,7 +370,6 @@ int main() {
             }
         }
 
-        const int jumlahAktifSebelum = hitungBolaAktif(daftarBola);
         if (!sedangPause) {
             wasit.update(daftarBola, deltatime);
             stick.update(deltatime);
@@ -444,17 +394,11 @@ int main() {
             }
         }
 
-        // Update fisika bola
-        for (size_t i = 0; i < daftarBola.size(); ++i) {
-            if (!daftarBola[i].isAktif()) continue;
-            daftarBola[i].update(deltatime);
-            daftarBola[i].ambilDanResetRel();
-        }
-
-        bool adaTabrakanBola = prosesTabrakanSemuaBola(daftarBola);
-        // Bola masuk lubang ditentukan wasit (checkPockets). Jangan nonaktifkan bola di sini,
-        // kalau tidak bola hilang sebelum sempat dihitung ke skor.
-        const int bolaMasuk = jumlahAktifSebelum - hitungBolaAktif(daftarBola);
+        // Fisika bola (gerak, tabrakan, lubang) hanya dijalankan oleh wasit.update() di atas,
+        // dan hanya saat tidak pause. Jangan update bola lagi di sini: bola jadi bergerak
+        // dua kali per frame dan sentuhan pertama/rel yang dicatat wasit bisa terlewat.
+        const bool adaTabrakanBola = wasit.consumeBallCollision();
+        const int  bolaMasuk       = wasit.consumePocketedCount();
 
         if (adaTabrakanBola && adaAudio && sfx.pantul) {
             sfx.pantul->play();
@@ -558,4 +502,5 @@ int main() {
 int oldmain(){
     Game game;
     game.Run();
+    return 0;
 }
