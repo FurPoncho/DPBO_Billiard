@@ -16,7 +16,7 @@ using std::endl;
 
 
 
-
+// havent read what this class is even about -pon
 class cue : public Bentuk {
     private:
     float panjang;

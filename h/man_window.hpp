@@ -29,7 +29,7 @@ public:
     void windowDraw(const sf::Drawable& drawable, const sf::RenderStates& states = sf::RenderStates::Default);
     void windowCDisplay();
 
-
+    sf::Vector2f getMousePosition();
 };
 
 
@@ -111,4 +111,8 @@ void Manage_Window::windowCDisplay()
     window.display();
 }
 
-
+sf::Vector2f Manage_Window::getMousePosition()
+{
+    sf::Vector2i Mousepos = sf::Mouse::getPosition(window);
+    return window.mapPixelToCoords(Mousepos);
+}

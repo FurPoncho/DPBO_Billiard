@@ -190,4 +190,7 @@ public:
     // Baca lalu hapus penanda "baru saja memantul di rel".
     bool ambilDanResetRel() { bool r = menyentuhRel_; menyentuhRel_ = false; return r; }
     bool sedangBergerak() const { return (Kecepatan.x != 0.f || Kecepatan.y != 0.f); }
+
+    // added code -pon
+    sf::CircleShape getSprite() { return wujud_bola; }
 };
