@@ -11,18 +11,15 @@
 #include <sstream>
 #include <iomanip>
 
-#include "Koordinat.hpp"
+#include "not_our_h/Koordinat.hpp"
 #include "Bentuk.hpp"
-#include "Meja.hpp"
+// #include "Meja.hpp"
 #include "Bola.hpp"
-#include "Lubang.hpp"
+#include "not_our_h/Lubang.hpp"
 #include "cue.hpp"
-#include "game_logic.hpp"
+#include "not_our_h/game_logic.hpp"
 
-// #include <h/layar.hpp>
-// #include <h/man_layar.hpp>
-// #include <h/man_asset.hpp>
-// #include <h/Game.hpp>
+#include <h/Game.hpp>
 
 
 
@@ -208,7 +205,8 @@ const sf::Vector2f UKURAN_LOGIS(1920.f, 1080.f);
 const sf::Vector2u UKURAN_JENDELA(1280u, 720u);
 const char* const JUDUL_JENDELA = "Simulasi Billiard";
 
-void aturLetterbox(sf::RenderWindow& jendela) {
+void aturLetterbox(sf::RenderWindow& jendela) 
+{
     const sf::Vector2u ukuran = jendela.getSize();
     if (ukuran.x == 0 || ukuran.y == 0) return;
 
@@ -243,7 +241,7 @@ void ubahFullscreen(sf::RenderWindow& jendela, bool& sedangFullscreen) {
 }  // namespace
 
 // kalo mau jalanin oldmain : ubah 'oldmain' jadi "main" dan ubah 'Main' jadi 'old main'
-int main() {
+int oldmain() {
     bool sedangFullscreen = false; 
     sf::RenderWindow Jendela(sf::VideoMode(UKURAN_JENDELA), JUDUL_JENDELA, sf::Style::Default, sf::State::Windowed);
     Jendela.setFramerateLimit(60);
@@ -555,8 +553,9 @@ int main() {
 };
 
 // blm intgrasi 
-// int oldmain(){
-//     Game game;
-//     game.Run();
-//     return 0;
-// };
+// 1. add fullscreen later
+int main(){
+    Game game;
+    game.Run();
+    return 0;
+};

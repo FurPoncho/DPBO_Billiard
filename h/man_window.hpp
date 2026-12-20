@@ -1,42 +1,56 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <iostream>
 
 class Manage_Window
 {
 private:
 sf::RenderWindow window;
+bool isfullscreen;
 
 const sf::Vector2f wantedSize{1920.f,1080.f};
 const sf::Vector2u windowSize {1280u,720u};
 const char* const windowTitle = "TOP DOWN BILLIARD";
 
 public:
-    Manage_Window(/* args */);
+    Manage_Window();
     ~Manage_Window();
 
-    void adjustLetterbox(sf::RenderWindow& window);
+    void adjustLetterbox();
+    void fullScreen();
 
     bool isWindowOpen();
     void windowClose();
+
+    std::optional<sf::Event> getWindowEvent();
+    sf::Vector2f clickWhere (const sf::Event::MouseButtonPressed* click);
+
+    void windowClear();
+    void windowDraw(const sf::Drawable& drawable, const sf::RenderStates& states = sf::RenderStates::Default);
+    void windowCDisplay();
+
 
 };
 
 
 
-Manage_Window::Manage_Window(/* args */)
+Manage_Window::Manage_Window()
 {
     window.create(sf::VideoMode(windowSize),windowTitle,sf::Style::Default,sf::State::Windowed);
     window.setFramerateLimit(60);
-    adjustLetterbox(window);
+    adjustLetterbox();
+    isfullscreen = false;
+
 
 }
-
 Manage_Window::~Manage_Window()
 {
+
 }
 
-void Manage_Window::adjustLetterbox(sf::RenderWindow& window)
+void Manage_Window::adjustLetterbox()
 {
+    std::cout<<"adjusting letterbox\n";
     const sf::Vector2u size = window.getSize();
     if (size.x == 0 || size.y == 0 ) return;
 
@@ -56,13 +70,45 @@ void Manage_Window::adjustLetterbox(sf::RenderWindow& window)
     view.setViewport(viewport);
     window.setView(view);
 }
+void Manage_Window::fullScreen()
+{
+    if (isfullscreen) {
+        window.create(sf::VideoMode(windowSize),windowTitle,sf::Style::Default,sf::State::Windowed);
+    } else {
+        window.create(sf::VideoMode::getDesktopMode(),windowTitle,sf::Style::Default,sf::State::Fullscreen);
+    }
+    isfullscreen = !isfullscreen;
+}
 
 bool Manage_Window::isWindowOpen() 
 {
     return window.isOpen();
 }
-
 void Manage_Window::windowClose()
 {
     window.close();
 }
+
+std::optional<sf::Event> Manage_Window::getWindowEvent()
+{
+    return window.pollEvent();
+}
+sf::Vector2f Manage_Window::clickWhere(const sf::Event::MouseButtonPressed* click)
+{
+    return window.mapPixelToCoords(click->position);
+}
+
+void Manage_Window::windowClear()
+{
+    window.clear();
+}
+void Manage_Window::windowDraw(const sf::Drawable& drawable, const sf::RenderStates& states)
+{
+    window.draw(drawable,states);
+}
+void Manage_Window::windowCDisplay()
+{
+    window.display();
+}
+
+

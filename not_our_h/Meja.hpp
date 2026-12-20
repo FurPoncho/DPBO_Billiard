@@ -1,18 +1,26 @@
 #pragma once
-#include <iostream>
+// #include <iostream>
 #include <SFML/Graphics.hpp>
-#include <SFML/System.hpp>
-#include <SFML/Window.hpp>
-#include <optional>
-#include <string>
-#include <cmath>
-#include <vector>
+// #include <SFML/System.hpp>
+// #include <SFML/Window.hpp>
+// #include <optional>
+// #include <string>
+// #include <cmath>
+// #include <vector>
 #include "Koordinat.hpp"
-#include "Bentuk.hpp"
-using std::cout;
-using std::endl;
+// #include "Bentuk.hpp"
+// using std::cout;
+// using std::endl;
 
+const Koordinat OFFSET_MEJA(50.f, 26.f);
+const float KAIN_KIRI = OFFSET_MEJA.x + 117.f;    
+const float KAIN_ATAS = OFFSET_MEJA.y + 117.f;    
+const float KAIN_LEBAR  = 1586.f;
+const float KAIN_TINGGI = 794.f;
 
+const float GARIS_BREAK_X = OFFSET_MEJA.x + 1348.f;                  
+const float FOOT_SPOT_X   = KAIN_KIRI + 0.25f * KAIN_LEBAR;         
+const float TENGAH_Y      = KAIN_ATAS + KAIN_TINGGI / 2.f; 
 
 class Meja : public Bentuk {
     private:
@@ -26,6 +34,7 @@ class Meja : public Bentuk {
     // supaya bola bisa lewat ke lubang yang letaknya di luar tepi kain.
     struct MulutLubang { float x, y, r; };
     std::vector<MulutLubang> mulut_;
+
     public:
     Meja(Koordinat posisi_kiri_atas, float p, float l, float tb= 30.f ) : 
     Bentuk(posisi_kiri_atas, sf::Color(20, 108, 44)), panjang(p), lebar(l), tebal_dinding(tb) 

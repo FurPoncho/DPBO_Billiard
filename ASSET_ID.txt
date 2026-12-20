@@ -21,27 +21,25 @@ TEXTURES
 p1:
 51
 52
-53
-54
-55
-56
 
 p2:
-61
-62
-63
-64
-65
-66
+53
+54
 
+55 table.png
+56 cue.png
 
+60 cue_ball
+61-75 ball
 
 
 90 = Layar_Pengaturan_...
 
 
 BUFFERS
-1 = bgm_utama.ogg
+1 = bgm_utama.ogg || loaf
+2 = hotel
 
 SOUNDS
 [0] = bgm_utama.ogg
+[1] = bgm_bermain
