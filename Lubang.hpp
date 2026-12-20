@@ -43,7 +43,13 @@ class Lubang : public Bentuk{
         float dy = bola.getposisi().y - Posisi_dia.y;
         float jarakKuadrat = (dx * dx) + (dy * dy);
 
-        return jarakKuadrat <= (radius * radius);
+        if (jarakKuadrat <= (radius * radius)) return true;
+
+        // Bola yang nyaris berhenti di bibir lubang jatuh ke dalam, bukan menggantung di atas lubang.
+        const float jarakBibir = radius * 1.3f;
+        const sf::Vector2f v = bola.getkecepatan();
+        const bool hampirDiam = (v.x * v.x + v.y * v.y) <= (30.f * 30.f);
+        return hampirDiam && jarakKuadrat <= (jarakBibir * jarakBibir);
     }
     float getRadius() const { return radius; }
     std::string getPosisiLubang() const { return posisi_lubang; }

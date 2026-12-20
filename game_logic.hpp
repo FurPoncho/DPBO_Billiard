@@ -5,10 +5,12 @@
 #include "Bola.hpp"
 #include "Lubang.hpp"
 #include "Koordinat.hpp"
+#include "Meja.hpp"
 
 enum class GameState {
     Aiming,
     BallsMoving,
+    PlacingCue,   // ball-in-hand: setelah foul pemain berikutnya menaruh bola putih di mana saja di atas kain
     GameOver
 };
 
@@ -29,6 +31,16 @@ public:
     void update(std::vector<Bola>& balls, float dt);
 
     GameState getState() const { return state_; }
+
+    // Ball-in-hand (aturan standar): setelah foul, pemain berikutnya boleh menaruh bola putih di mana saja
+    // di atas kain, selama tidak menumpuk bola lain. Bola putih yang masuk lubang diaktifkan lagi di sini.
+    bool isBallInHand() const { return state_ == GameState::PlacingCue; }
+    // Foul pada tembakan break: bola putih hanya boleh ditaruh di belakang head string (garis di sisi titik awal
+    // bola putih, x = cueStartPos), seperti aturan resmi. Foul di tembakan biasa: di mana saja di atas kain.
+    bool isPlacementBehindLine() const { return state_ == GameState::PlacingCue && placementBehindLine_; }
+    bool isCuePlacementValid(const std::vector<Bola>& balls, const Meja& meja, Koordinat pos) const;
+    // Menaruh bola putih di pos lalu lanjut ke Aiming. Mengembalikan false (tidak mengubah apa pun) bila pos tidak valid.
+    bool placeCueBall(std::vector<Bola>& balls, const Meja& meja, Koordinat pos);
     int  getCurrentPlayer() const { return currentPlayer_; }
     // Skor = jumlah bola grup pemain yang sudah masuk lubang (0 selama meja masih terbuka).
     int  getScore(int player) const;
@@ -82,6 +94,7 @@ private:
 
     bool lastFoul_ = false;
     std::string foulReason_;
+    bool placementBehindLine_ = false;   // ball-in-hand setelah foul saat break
 
     // Penanda untuk efek suara (lihat consume*)
     bool ballCollisionFlag_ = false;

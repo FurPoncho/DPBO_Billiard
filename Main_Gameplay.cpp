@@ -45,14 +45,16 @@ const float GARIS_BREAK_X = OFFSET_MEJA.x + 1348.f;
 const float FOOT_SPOT_X   = KAIN_KIRI + 0.25f * KAIN_LEBAR;         
 const float TENGAH_Y      = KAIN_ATAS + KAIN_TINGGI / 2.f;           
 
+// rTangkap = radius lubang yang tergambar di table.png (sudut ~46, tengah ~41): bola yang pusatnya sudah
+// di atas lubang dihitung masuk. Nilai yang sama juga dipakai Meja untuk menentukan bola yang "menuju lubang".
 struct DataLubang { float x, y, rTangkap, rMulut; const char* nama; };
 const DataLubang DATA_LUBANG[6] = {
-    { OFFSET_MEJA.x +   85.f, OFFSET_MEJA.y +  97.f, 44.f, 110.f, "Kiri Atas"    },
-    { OFFSET_MEJA.x + 899.5f, OFFSET_MEJA.y +  74.f, 38.f, 100.f, "Tengah Atas"  },
-    { OFFSET_MEJA.x + 1722.f, OFFSET_MEJA.y +  96.f, 44.f, 110.f, "Kanan Atas"   },
-    { OFFSET_MEJA.x +   85.f, OFFSET_MEJA.y + 934.f, 44.f, 110.f, "Kiri Bawah"   },
-    { OFFSET_MEJA.x + 899.5f, OFFSET_MEJA.y + 953.f, 38.f, 100.f, "Tengah Bawah" },
-    { OFFSET_MEJA.x + 1722.f, OFFSET_MEJA.y + 934.f, 44.f, 110.f, "Kanan Bawah"  }
+    { OFFSET_MEJA.x +   85.f, OFFSET_MEJA.y +  97.f, 46.f, 110.f, "Kiri Atas"    },
+    { OFFSET_MEJA.x + 899.5f, OFFSET_MEJA.y +  74.f, 41.f, 100.f, "Tengah Atas"  },
+    { OFFSET_MEJA.x + 1722.f, OFFSET_MEJA.y +  96.f, 46.f, 110.f, "Kanan Atas"   },
+    { OFFSET_MEJA.x +   85.f, OFFSET_MEJA.y + 934.f, 46.f, 110.f, "Kiri Bawah"   },
+    { OFFSET_MEJA.x + 899.5f, OFFSET_MEJA.y + 953.f, 41.f, 100.f, "Tengah Bawah" },
+    { OFFSET_MEJA.x + 1722.f, OFFSET_MEJA.y + 934.f, 46.f, 110.f, "Kanan Bawah"  }
 };
 
 bool muatTekstur(sf::Texture& tekstur, const std::string& path) {
@@ -122,6 +124,15 @@ void gambarGarisTebal(sf::RenderTarget& target, sf::Vector2f a, sf::Vector2f b, 
     kotak[2] = sf::Vertex{b + n, warnaB};
     kotak[3] = sf::Vertex{b - n, warnaB};
     target.draw(kotak);
+}
+
+// Posisi pusat bola putih yang dijepit agar tetap di atas kain (dipakai saat ball-in-hand).
+// dibelakangGaris = true (foul saat break): x dibatasi di belakang head string (GARIS_BREAK_X sampai bantalan kanan).
+Koordinat jepitKeKain(sf::Vector2f p, bool dibelakangGaris = false) {
+    const float xMin = dibelakangGaris ? std::max(KAIN_KIRI + RADIUS_BOLA, GARIS_BREAK_X) : KAIN_KIRI + RADIUS_BOLA;
+    const float x = std::max(xMin, std::min(p.x, KAIN_KIRI + KAIN_LEBAR - RADIUS_BOLA));
+    const float y = std::max(KAIN_ATAS + RADIUS_BOLA, std::min(p.y, KAIN_ATAS + KAIN_TINGGI - RADIUS_BOLA));
+    return Koordinat(x, y);
 }
 
 void susunBola(std::vector<Bola>& daftarBola, const Meja* meja,
@@ -313,6 +324,21 @@ int main() {
     overlayPause.setFillColor(sf::Color(0, 0, 0, 120));
 
     sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
+
+    // Ball-in-hand: banner info foul dan cincin penanda posisi bola putih (hijau = valid, merah = tidak valid)
+    sf::RectangleShape panelInfo({100.f, 42.f});
+    panelInfo.setPosition({20.f, 82.f});
+    panelInfo.setFillColor(sf::Color(0, 0, 0, 170));
+    sf::Text teksInfo(fontHUD, "", 22);
+    teksInfo.setPosition({34.f, 89.f});
+    teksInfo.setFillColor(sf::Color(255, 235, 140));
+    sf::RectangleShape zonaBelakangGaris({KAIN_KIRI + KAIN_LEBAR - GARIS_BREAK_X, KAIN_TINGGI});
+    zonaBelakangGaris.setPosition({GARIS_BREAK_X, KAIN_ATAS});
+    zonaBelakangGaris.setFillColor(sf::Color(120, 255, 140, 38));
+    sf::CircleShape cincinPenempatan(RADIUS_BOLA + 5.f);
+    cincinPenempatan.setOrigin({RADIUS_BOLA + 5.f, RADIUS_BOLA + 5.f});
+    cincinPenempatan.setFillColor(sf::Color::Transparent);
+    cincinPenempatan.setOutlineThickness(3.f);
     // Prediksi tumbukan: arah bola target (kuning) dan arah bola putih setelah tumbukan (biru), plus bola hantu
     sf::CircleShape bolaHantu(RADIUS_BOLA);
     bolaHantu.setOrigin({RADIUS_BOLA, RADIUS_BOLA});
@@ -347,6 +373,13 @@ int main() {
             stick.setaktif(true);
             stick.ArahkankeMouse(posisiDuniaMouse);
         }
+        if (wasit.isBallInHand()) {
+            stick.setaktif(false);
+            if (!sedangPause) {
+                daftarBola[0].setposisi(jepitKeKain(posisiDuniaMouse, wasit.isPlacementBehindLine()));
+                daftarBola[0].setKecepatan({0.f, 0.f});
+            }
+        }
 
         float deltatime = pewaktu.restart().asSeconds();
         while (const std::optional<sf::Event> Kejadian = Jendela.pollEvent()) {
@@ -374,6 +407,11 @@ int main() {
                         
                         std::cout << "[SYSTEM] Pertandingan di-restart!\n";
                     }
+                    else if (!sedangPause && wasit.isBallInHand()) {
+                        if (wasit.placeCueBall(daftarBola, mejaBilliard, jepitKeKain(posisiKlik, wasit.isPlacementBehindLine()))) {
+                            std::cout << "[BALL-IN-HAND] Player " << wasit.getCurrentPlayer() << " menaruh bola putih.\n";
+                        }
+                    }
                     else if (!sedangPause && wasit.getState() == GameState::Aiming) {
                         stick.mulaiTarik();
                     }
@@ -399,9 +437,13 @@ int main() {
         }
 
         if (wasit.getState() != stateSebelumnya) {
+            const GameState stateLama = stateSebelumnya;
             stateSebelumnya = wasit.getState();
-            if (stateSebelumnya == GameState::Aiming) {
-                if (wasit.wasFoul()) std::cout << "[FOUL!] " << wasit.getFoulReason() << "\n";
+            if (stateSebelumnya == GameState::PlacingCue) {
+                std::cout << "[FOUL!] " << wasit.getFoulReason() << " -> Player " << wasit.getCurrentPlayer()
+                          << " memegang bola putih (ball-in-hand)\n";
+            } else if (stateSebelumnya == GameState::Aiming) {
+                if (wasit.wasFoul() && stateLama != GameState::PlacingCue) std::cout << "[FOUL!] " << wasit.getFoulReason() << "\n";
                 std::cout << "Giliran Player " << wasit.getCurrentPlayer() << " | "
                           << (wasit.isTableOpen() ? "Meja terbuka"
                               : (wasit.getGrupPemain(wasit.getCurrentPlayer()) == GrupBola::Polos
@@ -439,6 +481,8 @@ int main() {
             }
         }
         
+        if (wasit.isPlacementBehindLine()) Jendela.draw(zonaBelakangGaris);   // area yang boleh dipakai (foul saat break)
+
         // ============================================================
         // PERBAIKAN: Hanya gambar bola yang masih aktif (isAktif == true)
         // ============================================================
@@ -448,6 +492,15 @@ int main() {
             }
         }
         // ============================================================
+
+        if (wasit.isBallInHand()) {
+            const Koordinat posBola = daftarBola[0].getposisi();
+            const bool valid = wasit.isCuePlacementValid(daftarBola, mejaBilliard, posBola);
+            daftarBola[0].kirim_ke_jendela(Jendela);   // bola putih di atas bola lain agar posisi tidak valid terlihat jelas
+            cincinPenempatan.setPosition(daftarBola[0].getPosisiSFML());
+            cincinPenempatan.setOutlineColor(valid ? sf::Color(90, 255, 120, 230) : sf::Color(255, 80, 80, 230));
+            Jendela.draw(cincinPenempatan);
+        }
 
         stick.kirim_ke_jendela(Jendela);
 
@@ -532,6 +585,16 @@ int main() {
 
         teksWaktu.setString("Waktu: " + formatWaktu(totalDetikBerjalan));
         Jendela.draw(teksWaktu);
+
+        if (wasit.isBallInHand()) {
+            teksInfo.setString("FOUL: " + wasit.getFoulReason() + "  |  Player " + std::to_string(wasit.getCurrentPlayer()) +
+                               (wasit.isPlacementBehindLine()
+                                   ? ": letakkan bola putih di belakang garis (klik kiri)"
+                                   : ": letakkan bola putih di mana saja (klik kiri)"));
+            panelInfo.setSize({teksInfo.getLocalBounds().size.x + 28.f, 42.f});
+            Jendela.draw(panelInfo);
+            Jendela.draw(teksInfo);
+        }
 
         if (sedangPause) {
             Jendela.draw(overlayPause);

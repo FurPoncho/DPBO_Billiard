@@ -26,16 +26,19 @@ class cue : public Bentuk {
     float power;
     float jarak_mundur;
     float max_power;
+    float laju_isi;       // px/s kecepatan bola per detik saat tombol ditahan (berskala dengan max_power)
+    float power_awal;     // kekuatan saat mulai menarik
     bool aktif_tusuk;
     bool sedang_ditarik;
     const Bola* Bola_Putih;
 
     public:
     // PERBAIKAN 1: Pakai != (bukan =)
-    cue(const Bola* bola_putih, float pjg = 320.0f, float lbr = 8.0f, sf::Color w = sf::Color(193, 132, 68), float mp = 1500.f) 
+    cue(const Bola* bola_putih, float pjg = 320.0f, float lbr = 8.0f, sf::Color w = sf::Color(193, 132, 68), float mp = 3000.f) 
     : Bentuk((bola_putih != nullptr) ? bola_putih->getposisi() : Koordinat(), w), 
-      panjang(pjg), lebar(lbr), sudut(0.f), jarak_mundur(0.f), power(0.f), 
-      max_power(mp), aktif_tusuk(true), sedang_ditarik(false), Bola_Putih(bola_putih) 
+      panjang(pjg), lebar(lbr), sudut(0.f), power(0.f), jarak_mundur(0.f), 
+      max_power(mp), laju_isi(mp * (1100.f / 1500.f)), power_awal(mp * (150.f / 1500.f)),
+      aktif_tusuk(true), sedang_ditarik(false), Bola_Putih(bola_putih) 
     {
         wujud_cue.setSize({panjang, lebar});
         wujud_cue.setFillColor(Warna);
@@ -48,7 +51,7 @@ class cue : public Bentuk {
         if(!aktif_tusuk || Bola_Putih == nullptr) return;
         Posisi_dia = Bola_Putih->getposisi();
         if(sedang_ditarik) {
-            power += 1100.f * deltatime;
+            power += laju_isi * deltatime;
             if (power > max_power) {
                 power = max_power;
             }
@@ -81,7 +84,7 @@ class cue : public Bentuk {
     void mulaiTarik() {
         if (!aktif_tusuk) return;
         sedang_ditarik = true;
-        power = 150.f;
+        power = power_awal;
     }
 
     sf::Vector2f lepas_tembak() {

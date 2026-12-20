@@ -208,18 +208,6 @@ void GameLogic::endTurn(std::vector<Bola>& balls) {
         }
     }
 
-    // Bola putih yang masuk dikembalikan ke titik awal (Langkah 3 akan menggantinya dengan ball-in-hand)
-    if (cuePocketedThisTurn_) {
-        for (size_t i = 0; i < balls.size(); ++i) {
-            if (balls[i].getNomor() == 0) {
-                balls[i].setStatus(true);
-                balls[i].setposisi(cueStartPos_);
-                balls[i].setKecepatan({0.f, 0.f});
-                balls[i].update(0.f);
-            }
-        }
-    }
-
     // ---- Bola 8 masuk ----
     if (bola8Masuk) {
         if (tembakanBreak) {
@@ -266,7 +254,67 @@ void GameLogic::endTurn(std::vector<Bola>& balls) {
     foulReason_ = alasan;
     if (foul || !lanjut) switchPlayer();
 
+    if (foul) {
+        // Ball-in-hand: pemain berikutnya menaruh bola putih sendiri. Kalau bola putih masuk lubang, aktifkan lagi
+        // di titik awal sebagai posisi sementara (langsung dipindah pemain).
+        for (size_t i = 0; i < balls.size(); ++i) {
+            if (balls[i].getNomor() == 0 && !balls[i].isAktif()) {
+                balls[i].setStatus(true);
+                balls[i].setposisi(cueStartPos_);
+                balls[i].setKecepatan({0.f, 0.f});
+                balls[i].update(0.f);
+            }
+        }
+        placementBehindLine_ = tembakanBreak;
+        state_ = GameState::PlacingCue;
+    } else {
+        state_ = GameState::Aiming;
+    }
+}
+
+bool GameLogic::isCuePlacementValid(const std::vector<Bola>& balls, const Meja& meja, Koordinat pos) const {
+    const Bola* putih = nullptr;
+    for (size_t i = 0; i < balls.size(); ++i) {
+        if (balls[i].getNomor() == 0) { putih = &balls[i]; break; }
+    }
+    if (putih == nullptr) return false;
+    const float R = putih->getRadius();
+
+    // Pusat bola putih harus di atas kain (tidak menembus bantalan atau masuk area lubang).
+    if (pos.x < meja.getbataskiri() + R || pos.x > meja.getbataskanan() - R) return false;
+    if (pos.y < meja.getbatasatas()  + R || pos.y > meja.getbatasbawah() - R) return false;
+
+    // Foul saat break: hanya di belakang head string (sisi kepala meja = sisi titik awal bola putih; di garis boleh).
+    if (state_ == GameState::PlacingCue && placementBehindLine_) {
+        const float arah = (cueStartPos_.x >= footSpot_.x) ? 1.f : -1.f;
+        if ((pos.x - cueStartPos_.x) * arah < 0.f) return false;
+    }
+
+    // Tidak boleh menumpuk bola lain.
+    for (size_t i = 0; i < balls.size(); ++i) {
+        const Bola& b = balls[i];
+        if (&b == putih || !b.isAktif()) continue;
+        const float dx = b.getposisi().x - pos.x;
+        const float dy = b.getposisi().y - pos.y;
+        const float minJarak = R + b.getRadius() + 0.5f;
+        if (dx * dx + dy * dy < minJarak * minJarak) return false;
+    }
+    return true;
+}
+
+bool GameLogic::placeCueBall(std::vector<Bola>& balls, const Meja& meja, Koordinat pos) {
+    if (state_ != GameState::PlacingCue) return false;
+    if (!isCuePlacementValid(balls, meja, pos)) return false;
+    for (size_t i = 0; i < balls.size(); ++i) {
+        if (balls[i].getNomor() != 0) continue;
+        balls[i].setStatus(true);
+        balls[i].setposisi(pos);
+        balls[i].setKecepatan({0.f, 0.f});
+        balls[i].update(0.f);
+    }
+    placementBehindLine_ = false;
     state_ = GameState::Aiming;
+    return true;
 }
 
 void GameLogic::switchPlayer() {
