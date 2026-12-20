@@ -108,4 +108,8 @@ class cue : public Bentuk {
     bool isaktif() const {return aktif_tusuk;}
     float getKekuatan() const {return power;}
     float getkekuatanmaks() const {return max_power;}
+
+    // added code -pon
+    sf::RectangleShape getSprite() { return wujud_cue; }
+
 };

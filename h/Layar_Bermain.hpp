@@ -21,10 +21,11 @@ class Layar_Bermain : public Layar {
 
     // turn into bool vector if bigger than 10. why 10. cause i said do, shut up.
     bool lets_pause;
+    bool hoverPause;
     bool lets_back;
     bool lets_reset;
 
-    // std::vector<sf::FloatRect> clickBox; //might be useless cause click is for shooting only
+    std::vector<sf::FloatRect> clickBox; //might be useless cause click is for shooting only
     
 
     int p1;
@@ -41,8 +42,10 @@ class Layar_Bermain : public Layar {
     std::vector<Bola> daftarBola;
     std::shared_ptr<cue> stick;
 
+    std::array<sf::Texture, 16> texBola;
     std::array<const sf::Texture*, 16> ptrBola;
     
+    float totalRunTime;
 
     public:
     Layar_Bermain (std::shared_ptr<Context> &context): the_context(context){}
@@ -50,7 +53,8 @@ class Layar_Bermain : public Layar {
 
     void Init() override
     {
-        lets_back,lets_pause,lets_reset = false;
+        totalRunTime = 0.f;
+        lets_back,lets_pause,lets_reset,hoverPause = false;
         p1 = 0;
         p2 = 0;
         
@@ -64,6 +68,8 @@ class Layar_Bermain : public Layar {
         the_context->the_asset->AddTexture(55,"assets/images/table.png");
         the_context->the_asset->AddTexture(56,"assets/images/cue.png");
         
+        the_context->the_asset->AddTexture(57,"assets/UI_Bermain/pause_Button_0.png");
+        the_context->the_asset->AddTexture(58,"assets/UI_Bermain/pause_Button_1.png");
 
         // the_context->the_asset->AddTexture(71,"assets/images/table.png");
         
@@ -75,12 +81,15 @@ class Layar_Bermain : public Layar {
         sprites_ui.push_back(sprite1); // [2] p1
         sprite1.setTexture(the_context->the_asset->GetTexture(53),true);
         sprites_ui.push_back(sprite1); // [3] p2
+        sprite1.setTexture(the_context->the_asset->GetTexture(57),true);
+        sprites_ui.push_back(sprite1); // [4] pause button
 
         // urut draw: bg, table, player icon 1,2, timer, pause button, scorecounter,cue
         
-        sprites_ui[1].setPosition({210.f-1.f,165.f-1.f});        
-        sprites_ui[2].setPosition({15.f-1.f,15.f-1.f});        
-        sprites_ui[3].setPosition({1765.f-1.f,925.f-1.f});        
+        sprites_ui[1].setPosition({210.f,165.f});        
+        sprites_ui[2].setPosition({15.f,15.f});        
+        sprites_ui[3].setPosition({1765.f,925.f});        
+        sprites_ui[4].setPosition({1770.f,1.f});        
         
         if (the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing){
             the_context->the_asset->sounds[0]->stop();
@@ -90,20 +99,19 @@ class Layar_Bermain : public Layar {
         
         
         
+        sf::FloatRect box(sprites_ui[4].getPosition(), sprites_ui[4].getGlobalBounds().size);
+        clickBox.push_back(box); // [0] pause box
         
         
         // not our code below -pon
-        // const float PAUSE_X = 1830.f, PAUSE_Y = 14.f, PAUSE_W = 70.f, PAUSE_H = 46.f;
-        // sf::RectangleShape panelPause({PAUSE_W, PAUSE_H});
-        // panelPause.setPosition({PAUSE_X, PAUSE_Y});
-        // panelPause.setFillColor(sf::Color(0, 0, 0, 150));
-        // const sf::FloatRect box ({PAUSE_X, PAUSE_Y}, {PAUSE_W, PAUSE_H});
-        // clickBox.push_back(box); // [0] pause box
+        for (int n = 0; n < 16; ++n) {
+            std::string file = (n == 0) ? "assets/images/cue_ball.png"
+                                        : "assets/images/ball_" + std::to_string(n) + ".png";
+            the_context->the_asset->AddTexture(60 + n, file);
+            ptrBola[n] = &the_context->the_asset->GetTexture(60 + n);
+            std::cout << "loaded texture for ball " << n << ": " << file << "\n";
+        }
         
-        // sf::RectangleShape tombolRestart({250.f, 60.f});
-        // tombolRestart.setFillColor(sf::Color(40, 160, 40));
-        // tombolRestart.setPosition({835.f, 650.f});
-        // clickBox.push_back(tombolRestart.getGlobalBounds()); // [1] restart box
         
         ptrBola.fill(nullptr);
         
@@ -126,9 +134,15 @@ class Layar_Bermain : public Layar {
     void Process() override 
     {
         while (const std::optional event = the_context->the_window->getWindowEvent()){
-            if (wasit->getState() == GameState::Aiming) {
-                stick->setaktif(true);
-                stick->ArahkankeMouse(the_context->the_window->getMousePosition());
+            sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
+            if (clickBox[0].contains(mouseloc)){
+                hoverPause = true;
+            } else {
+                hoverPause = false;
+                if (wasit->getState() == GameState::Aiming) {
+                    stick->setaktif(true);
+                    stick->ArahkankeMouse(the_context->the_window->getMousePosition());
+                }
             }
 
             if (event->is<sf::Event::Closed>()){
@@ -159,14 +173,14 @@ class Layar_Bermain : public Layar {
                     break;
                 }
             } else if (const auto* clicked = event->getIf<sf::Event::MouseButtonPressed>()){
-                // if (clicked->button == sf::Mouse::Button::Left) {
-                //     const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
-                //     if (clickBox[0].contains(clickPoint)){
-                //         lets_pause = true;
-                //     } else if (clickBox[1].contains(clickPoint)){
-                //         lets_reset = true;
-                //     } 
-                // }
+                if (clicked->button == sf::Mouse::Button::Left) {
+                    const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
+                    if (clickBox[0].contains(clickPoint)){
+                        lets_pause = true;
+                    } else {
+                        
+                    } 
+                }
             } else if (const auto* clicked = event->getIf<sf::Event::MouseButtonReleased>()){
                 if (clicked->button == sf::Mouse::Button::Left) {
 
@@ -177,6 +191,11 @@ class Layar_Bermain : public Layar {
 
     void Update(const sf::Time& deltaTime) override
     {
+        if (hoverPause) {
+            sprites_ui[4].setTexture(the_context->the_asset->GetTexture(58),true);
+        } else {
+            sprites_ui[4].setTexture(the_context->the_asset->GetTexture(57),true);
+        }
         if (lets_pause){
             // the_context->the_layar->Tambah(std::make_unique<layar_Pause>(the_context));
             std::cout << "Layar_Pause blm dibuat\n";
@@ -210,6 +229,12 @@ class Layar_Bermain : public Layar {
             default:
             break;
         }
+
+
+        // we dont use pause overlay. add later if needed
+        wasit->update(daftarBola, deltaTime.asSeconds());
+        stick->update(deltaTime.asSeconds());
+        totalRunTime += deltaTime.asSeconds();
     }
 
     void Draw() override 
@@ -223,6 +248,7 @@ class Layar_Bermain : public Layar {
                 the_context->the_window->windowDraw(daftarBola[i].getSprite());
             }
         }
+        the_context->the_window->windowDraw(stick->getSprite());
         the_context->the_window->windowCDisplay();
     }
 };

@@ -1,4 +1,12 @@
 
+
+
+
+
+
+
+
+
 naming convention:
 class layar
 class manage_layar

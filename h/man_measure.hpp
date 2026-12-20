@@ -6,6 +6,7 @@
 #include "not_our_h/Meja.hpp"
 #include "not_our_h/cue.hpp"
 #include "not_our_h/Bola.hpp"
+#include "not_our_h/Lubang.hpp"
 
 
 #include <iostream>
@@ -55,7 +56,7 @@ class Manage_Ukur {
     std::shared_ptr<Meja> makeMeja();
 
     //untuk cue
-    std::shared_ptr<cue> makeCue(std::vector<Bola> daftarBola);
+    std::shared_ptr<cue> makeCue(std::vector<Bola>& daftarBola);
     
 
 };
@@ -93,7 +94,7 @@ std::shared_ptr<Meja> Manage_Ukur::makeMeja()
 { 
     return std::make_shared<Meja>(Koordinat(KAIN_KIRI, KAIN_ATAS), KAIN_TINGGI, KAIN_LEBAR, 40.f); 
 }
-std::shared_ptr<cue> Manage_Ukur::makeCue(std::vector<Bola> daftarBola)
+std::shared_ptr<cue> Manage_Ukur::makeCue(std::vector<Bola>& daftarBola)
 {
     return std::make_shared<cue>(&daftarBola[0], 480.f, 9.f);
 }

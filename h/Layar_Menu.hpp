@@ -12,6 +12,8 @@
 
 class Layar_Menu : public Layar {
     private:
+    std::vector<sf::FloatRect> clickBox;
+
     int mode_layar;
     int mode_layar_baru;
     int mode_ganti;
@@ -44,16 +46,34 @@ class Layar_Menu : public Layar {
         if (!(the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing)){
             the_context->the_asset->sounds[0]->play();
         }
+
+        sf::FloatRect box({710.f, 440.f}, {500.f, 150.f});
+        clickBox.push_back(box); // [0] play box
+        box.position = {710.f, 660.f};
+        clickBox.push_back(box); // [1] setting box
+        box.position = {710.f, 880.f};
+        clickBox.push_back(box); // [2] exit box
+
     };
     
     void Process() override
     {
         while (const std::optional event = the_context->the_window->getWindowEvent()){
+            sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
+            if (clickBox[0].contains(mouseloc)){
+                mode_layar_baru = 1;
+            } else if (clickBox[1].contains(mouseloc)){
+                mode_layar_baru = 2;
+            } else if (clickBox[2].contains(mouseloc)){
+                mode_layar_baru = 3;
+            } 
+
+
             if (event->is<sf::Event::Closed>()){
             the_context->the_layar->HapusSemua();
             }
             else if (event->is<sf::Event::Resized>()){
-                std::cout<<"resizing";
+                std::cout<<"resizing\n";
                 the_context->the_window->adjustLetterbox();
             }
             else if (const auto* terpencet = event->getIf<sf::Event::KeyPressed>()){
@@ -63,6 +83,7 @@ class Layar_Menu : public Layar {
                 {
                 case sf::Keyboard::Scancode::F11:
                     the_context->the_window->fullScreen();
+                    the_context->the_window->adjustLetterbox();
                 case sf::Keyboard::Scancode::Enter:
                     confirm = true;
                     break;
@@ -86,9 +107,26 @@ class Layar_Menu : public Layar {
                 default:
                     break;
                 }
+            } else if (const auto* clicked = event->getIf<sf::Event::MouseButtonPressed>()){
+                if (clicked->button == sf::Mouse::Button::Left) {
+                    const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
+                    if (clickBox[0].contains(clickPoint)){
+                        mode_layar_baru = 1;
+                        confirm = true;
+                    } else if (clickBox[1].contains(clickPoint)){
+                        mode_layar_baru = 2;
+                        confirm = true;
+                    } else if (clickBox[2].contains(clickPoint)){
+                        mode_layar_baru = 3;
+                        confirm = true;
+                    } else {
+                        mode_layar_baru = 0;
+                    } 
+                }
             }
         }   
     };
+
     void Update(const sf::Time& deltaTime) override 
     {
         if (mode_ganti>0) mode_layar_baru = (mode_layar==0) ? 1 : (mode_layar==3) ? 1 : mode_layar+1;

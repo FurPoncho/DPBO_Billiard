@@ -6,6 +6,10 @@
 #include <memory>
 #include <vector>
 
+#include "not_our_h/Lubang.hpp"
+#include "not_our_h/Koordinat.hpp"
+#include "not_our_h/Bola.hpp"
+
 
 
 

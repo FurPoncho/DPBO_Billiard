@@ -7,8 +7,8 @@
 // #include <string>
 // #include <cmath>
 // #include <vector>
-#include "Koordinat.hpp"
-// #include "Bentuk.hpp"
+#include "not_our_h/Koordinat.hpp"
+#include "not_our_h/Bentuk.hpp"
 // using std::cout;
 // using std::endl;
 
