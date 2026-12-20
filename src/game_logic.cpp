@@ -1,4 +1,6 @@
 #include "game_logic.hpp"
+#include <algorithm>
+#include <cmath>
 
 GameLogic::GameLogic(const std::vector<Lubang>& pockets, Koordinat cueStartPos, Koordinat footSpot)
     : pockets_(pockets), cueStartPos_(cueStartPos), footSpot_(footSpot) {}
@@ -42,32 +44,50 @@ void GameLogic::onShotTaken(const std::vector<Bola>& balls) {
 void GameLogic::update(std::vector<Bola>& balls, float dt) {
     if (state_ != GameState::BallsMoving) return;
 
+    // Sub-step: satu frame dipecah jadi beberapa langkah kecil. Dengan langkah besar (bola bergerak sampai
+    // ~25 px per frame pada tenaga penuh), tumbukan baru terdeteksi setelah kedua bola saling menembus dalam,
+    // sehingga arah pantulan (garis pusat kedua bola) meleset beberapa derajat dari yang seharusnya dan
+    // garis prediksi bidik jadi tidak cocok. Batas jarak per langkah dibuat kecil agar hasilnya mendekati ideal.
+    const float JARAK_MAKS_LANGKAH = 2.f;   // px
+    const int   LANGKAH_MAKS       = 64;    // pengaman bila dt sangat besar (frame tersendat)
+    float lajuMaks = 0.f;
     for (size_t i = 0; i < balls.size(); ++i) {
-        balls[i].update(dt);
+        if (!balls[i].isAktif()) continue;
+        sf::Vector2f v = balls[i].getkecepatan();
+        lajuMaks = std::max(lajuMaks, std::sqrt(v.x * v.x + v.y * v.y));
     }
+    int langkah = static_cast<int>(std::ceil(lajuMaks * dt / JARAK_MAKS_LANGKAH));
+    langkah = std::max(1, std::min(langkah, LANGKAH_MAKS));
+    const float dtLangkah = dt / static_cast<float>(langkah);
 
-    for (size_t i = 0; i < balls.size(); ++i) {
-        for (size_t j = i + 1; j < balls.size(); ++j) {
-            if (balls[i].cekTabrakanBola(balls[j])) {
-                ballCollisionFlag_ = true;
-                // Sentuhan pertama bola putih = bola sasaran yang pertama kali ditabrak
-                if (firstContact_ == -1) {
-                    if (balls[i].getNomor() == 0)      firstContact_ = balls[j].getNomor();
-                    else if (balls[j].getNomor() == 0) firstContact_ = balls[i].getNomor();
+    for (int s = 0; s < langkah; ++s) {
+        for (size_t i = 0; i < balls.size(); ++i) {
+            balls[i].update(dtLangkah);
+        }
+
+        for (size_t i = 0; i < balls.size(); ++i) {
+            for (size_t j = i + 1; j < balls.size(); ++j) {
+                if (balls[i].cekTabrakanBola(balls[j])) {
+                    ballCollisionFlag_ = true;
+                    // Sentuhan pertama bola putih = bola sasaran yang pertama kali ditabrak
+                    if (firstContact_ == -1) {
+                        if (balls[i].getNomor() == 0)      firstContact_ = balls[j].getNomor();
+                        else if (balls[j].getNomor() == 0) firstContact_ = balls[i].getNomor();
+                    }
                 }
             }
         }
-    }
 
-    // Rel: hanya dihitung setelah bola putih menyentuh bola sasaran
-    for (size_t i = 0; i < balls.size(); ++i) {
-        if (!balls[i].ambilDanResetRel()) continue;
-        int n = balls[i].getNomor();
-        if (n != 0) railBallsMask_ |= (1 << n);
-        if (firstContact_ != -1) railAfterContact_ = true;
-    }
+        // Rel: hanya dihitung setelah bola putih menyentuh bola sasaran
+        for (size_t i = 0; i < balls.size(); ++i) {
+            if (!balls[i].ambilDanResetRel()) continue;
+            int n = balls[i].getNomor();
+            if (n != 0) railBallsMask_ |= (1 << n);
+            if (firstContact_ != -1) railAfterContact_ = true;
+        }
 
-    checkPockets(balls);
+        checkPockets(balls);
+    }
 
     if (allBallsStopped(balls)) {
         endTurn(balls);

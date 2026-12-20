@@ -17,6 +17,7 @@
 #include "Bola.hpp"
 #include "Lubang.hpp"
 #include "cue.hpp"
+#include "PrediksiBidik.hpp"
 #include "game_logic.hpp"
 
 #include <h/layar.hpp>
@@ -107,6 +108,21 @@ const int FORMASI[5][5] = {
     { 10, 6, 13, 3 },
     { 4, 14, 15, 5, 11 }
 };
+
+// Garis tebal berwarna gradasi dari a ke b (primitif Lines di SFML selalu 1 px, terlalu tipis untuk prediksi).
+void gambarGarisTebal(sf::RenderTarget& target, sf::Vector2f a, sf::Vector2f b, float lebar,
+                      sf::Color warnaA, sf::Color warnaB) {
+    sf::Vector2f d = b - a;
+    const float panjang = std::sqrt(d.x * d.x + d.y * d.y);
+    if (panjang < 0.5f) return;
+    const sf::Vector2f n(-d.y / panjang * lebar * 0.5f, d.x / panjang * lebar * 0.5f);
+    sf::VertexArray kotak(sf::PrimitiveType::TriangleStrip, 4);
+    kotak[0] = sf::Vertex{a + n, warnaA};
+    kotak[1] = sf::Vertex{a - n, warnaA};
+    kotak[2] = sf::Vertex{b + n, warnaB};
+    kotak[3] = sf::Vertex{b - n, warnaB};
+    target.draw(kotak);
+}
 
 void susunBola(std::vector<Bola>& daftarBola, const Meja* meja,
                Koordinat titikAwalPutih, Koordinat titikApex,
@@ -297,6 +313,12 @@ int main() {
     overlayPause.setFillColor(sf::Color(0, 0, 0, 120));
 
     sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
+    // Prediksi tumbukan: arah bola target (kuning) dan arah bola putih setelah tumbukan (biru), plus bola hantu
+    sf::CircleShape bolaHantu(RADIUS_BOLA);
+    bolaHantu.setOrigin({RADIUS_BOLA, RADIUS_BOLA});
+    bolaHantu.setFillColor(sf::Color(255, 255, 255, 35));
+    bolaHantu.setOutlineThickness(2.f);
+    bolaHantu.setOutlineColor(sf::Color(255, 255, 255, 190));
 
     // Tombol Restart
     sf::RectangleShape tombolRestart({250.f, 60.f});
@@ -436,11 +458,40 @@ int main() {
             if (panjangArah > 1.f) {
                 sf::Vector2f arahSatuan = arahBidik / panjangArah;
                 const float PANJANG_GARIS_BANTU = 1200.f;
-                garisBantu[0].position = posisiBolaPutih;
-                garisBantu[0].color    = sf::Color(255, 255, 255, 180);
-                garisBantu[1].position = posisiBolaPutih + arahSatuan * PANJANG_GARIS_BANTU;
-                garisBantu[1].color    = sf::Color(255, 255, 255, 0);
-                Jendela.draw(garisBantu);
+                const PrediksiBidik prediksi = hitungPrediksiBidik(daftarBola, mejaBilliard, arahSatuan);
+
+                if (prediksi.kenaBola) {
+                    // Garis bidik berhenti di titik tumbukan (bola hantu), lalu tampilkan arah kedua bola.
+                    garisBantu[0].position = posisiBolaPutih;
+                    garisBantu[0].color    = sf::Color(255, 255, 255, 200);
+                    garisBantu[1].position = prediksi.titikHantu;
+                    garisBantu[1].color    = sf::Color(255, 255, 255, 200);
+                    Jendela.draw(garisBantu);
+
+                    bolaHantu.setPosition(prediksi.titikHantu);
+                    Jendela.draw(bolaHantu);
+
+                    // Panjang garis mengikuti tenaga yang diterima: tembakan tebal = target jauh, putih berhenti.
+                    const float panjangTarget = 60.f + 220.f * prediksi.kekuatanTarget;
+                    gambarGarisTebal(Jendela,
+                                     prediksi.posisiTarget + prediksi.arahTarget * RADIUS_BOLA,
+                                     prediksi.posisiTarget + prediksi.arahTarget * (RADIUS_BOLA + panjangTarget),
+                                     4.f, sf::Color(255, 215, 0, 255), sf::Color(255, 215, 0, 70));
+
+                    if (prediksi.kekuatanPutih > 0.02f) {
+                        const float panjangPutih = 40.f + 160.f * prediksi.kekuatanPutih;
+                        gambarGarisTebal(Jendela,
+                                         prediksi.titikHantu + prediksi.arahPutih * RADIUS_BOLA,
+                                         prediksi.titikHantu + prediksi.arahPutih * (RADIUS_BOLA + panjangPutih),
+                                         3.f, sf::Color(90, 200, 255, 255), sf::Color(90, 200, 255, 70));
+                    }
+                } else {
+                    garisBantu[0].position = posisiBolaPutih;
+                    garisBantu[0].color    = sf::Color(255, 255, 255, 180);
+                    garisBantu[1].position = posisiBolaPutih + arahSatuan * PANJANG_GARIS_BANTU;
+                    garisBantu[1].color    = sf::Color(255, 255, 255, 0);
+                    Jendela.draw(garisBantu);
+                }
             }
         }
 
