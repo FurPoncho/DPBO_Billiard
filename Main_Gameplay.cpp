@@ -12,8 +12,8 @@
 #include <iomanip>
 
 #include "not_our_h/Koordinat.hpp"
-#include "Bentuk.hpp"
-// #include "Meja.hpp"
+#include "not_our_h/Bentuk.hpp"
+#include "not_our_h/Meja.hpp"
 #include "Bola.hpp"
 #include "not_our_h/Lubang.hpp"
 #include "cue.hpp"
@@ -364,6 +364,7 @@ int oldmain() {
         "assets/sfx_billiard/bola_masuk.wav"
     );
 
+    //PROCESS -pon
     while (Jendela.isOpen()) {
         sf::Vector2i posisiPixelMouse = sf::Mouse::getPosition(Jendela);
         sf::Vector2f posisiDuniaMouse = Jendela.mapPixelToCoords(posisiPixelMouse);

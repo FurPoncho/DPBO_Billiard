@@ -2,6 +2,7 @@
 #include <memory>
 #include <vector>
 #include <h/Context.hpp>
+#include "h/man_measure.hpp"
 
 #include <not_our_h/Meja.hpp>
 #include <not_our_h/game_logic.hpp>
@@ -13,6 +14,8 @@
 
 class Layar_Bermain : public Layar {
     private:
+    Manage_Ukur the_ukur;
+
     // turn into bool vector if bigger than 10. why 10. cause i said do, shut up.
     bool lets_pause;
     bool lets_back;
@@ -28,6 +31,8 @@ class Layar_Bermain : public Layar {
     std::vector<std::string> strings;
     std::vector<sf::Sprite> sprites_ui;
     std::vector<sf::Sprite> sprites_cue;
+
+    std::vector<Bola> daftarBola;
 
     public:
     Layar_Bermain (std::shared_ptr<Context> &context): the_context(context){}
@@ -54,19 +59,23 @@ class Layar_Bermain : public Layar {
         
         sf::Sprite sprite1(the_context->the_asset->GetTexture(50));
         sprites_ui.push_back(sprite1); // [0] the background
+        sprite1.setTexture(the_context->the_asset->GetTexture(55),true);
+        sprites_ui.push_back(sprite1); // [1] table
         sprite1.setTexture(the_context->the_asset->GetTexture(51),true);
-        sprites_ui.push_back(sprite1); // [1] p1
-        sprite1.setTexture(the_context->the_asset->GetTexture(53));
-        sprites_ui.push_back(sprite1); // [2] p2
-        sprite1.setTexture(the_context->the_asset->GetTexture(55));
-        sprites_ui.push_back(sprite1); // [3] table
+        sprites_ui.push_back(sprite1); // [2] p1
+        sprite1.setTexture(the_context->the_asset->GetTexture(53),true);
+        sprites_ui.push_back(sprite1); // [3] p2
+        // sprite1.setTexture(the_context->the_asset->GetTexture(55));
+        // sprites_ui.push_back(sprite1); // [3] table
 
+        // urut draw: bg, table, player icon 1,2, timer, pause button, scorecounter
 
-
-
-        sprites_ui[1].setTextureRect(sf::IntRect({0,0},{150,150}));
-        sprites_ui[2].setTextureRect(sf::IntRect({0,0},{150,150}));
-        sprites_ui[2].setPosition({1770.f-1.f,930.f-1.f});        
+        // sprites_ui[1].setTextureRect(sf::IntRect({0,0},{150,150}));
+        sprites_ui[1].setPosition({210.f-1.f,165.f-1.f});        
+        // sprites_ui[2].setTextureRect(sf::IntRect({0,0},{150,150}));
+        sprites_ui[2].setPosition({5.f-1.f,5.f-1.f});        
+        // sprites_ui[3].setTextureRect(sf::IntRect({0,0},{150,150}));
+        sprites_ui[3].setPosition({1755.f-1.f,915.f-1.f});        
         
         if (the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing){
             the_context->the_asset->sounds[0]->stop();
@@ -85,6 +94,21 @@ class Layar_Bermain : public Layar {
         tombolRestart.setFillColor(sf::Color(40, 160, 40));
         tombolRestart.setPosition({835.f, 650.f});
         clickBox.push_back(tombolRestart.getGlobalBounds()); // [1] restart box
+
+
+
+
+
+
+
+
+
+
+
+        std::vector<Lubang> lubangBilliard = the_ukur.get_UkuranLubang();
+        Koordinat titikAwalPutih = the_ukur.get_CueStartPos();
+        Koordinat titikApex = the_ukur.footSpot();
+        GameLogic wasit(lubangBilliard, titikAwalPutih, titikApex);
     }
 
     void Process() override 
@@ -144,10 +168,10 @@ class Layar_Bermain : public Layar {
         switch (p1)
         {
         case 0:
-            sprites_ui[1].setTexture(the_context->the_asset->GetTexture(51));
+            sprites_ui[2].setTexture(the_context->the_asset->GetTexture(51),true);
             break;
         case 1:
-            sprites_ui[1].setTexture(the_context->the_asset->GetTexture(52));
+            sprites_ui[2].setTexture(the_context->the_asset->GetTexture(52),true);
             break;
         default:
             break;
@@ -156,10 +180,10 @@ class Layar_Bermain : public Layar {
         switch (p2)
         {
         case 0:
-            sprites_ui[2].setTexture(the_context->the_asset->GetTexture(53));
+            sprites_ui[3].setTexture(the_context->the_asset->GetTexture(53),true);
             break;
         case 1:
-            sprites_ui[2].setTexture(the_context->the_asset->GetTexture(54));
+            sprites_ui[3].setTexture(the_context->the_asset->GetTexture(54),true);
             break;
         default:
             break;
@@ -171,6 +195,11 @@ class Layar_Bermain : public Layar {
         the_context->the_window->windowClear();
         for (const auto& thing : sprites_ui) {
             the_context->the_window->windowDraw(thing);
+        }
+        for (size_t i = 0; i < daftarBola.size(); ++i) {
+            if (daftarBola[i].isAktif()) { 
+                daftarBola[i].kirim_ke_jendela(Jendela);
+            }
         }
         the_context->the_window->windowCDisplay();
     }

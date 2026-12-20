@@ -1,6 +1,6 @@
 #pragma once
-#include "Bentuk.hpp"
-#include "Meja.hpp"
+#include "not_our_h/Bentuk.hpp"
+#include "not_our_h/Meja.hpp"
 #include <string>
 #include <cmath>
 

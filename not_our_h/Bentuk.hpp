@@ -7,10 +7,9 @@
 #include <string>
 #include <cmath>
 #include <vector>
-#include "Koordinat.hpp"
-using std::cout;
-using std::endl;
+#include "not_our_h/Koordinat.hpp"
 
+// idk
 class Bentuk {
     protected:
     Koordinat Posisi_dia;

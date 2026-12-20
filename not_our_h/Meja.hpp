@@ -12,15 +12,9 @@
 // using std::cout;
 // using std::endl;
 
-const Koordinat OFFSET_MEJA(50.f, 26.f);
-const float KAIN_KIRI = OFFSET_MEJA.x + 117.f;    
-const float KAIN_ATAS = OFFSET_MEJA.y + 117.f;    
-const float KAIN_LEBAR  = 1586.f;
-const float KAIN_TINGGI = 794.f;
-
-const float GARIS_BREAK_X = OFFSET_MEJA.x + 1348.f;                  
-const float FOOT_SPOT_X   = KAIN_KIRI + 0.25f * KAIN_LEBAR;         
-const float TENGAH_Y      = KAIN_ATAS + KAIN_TINGGI / 2.f; 
+// we wont even bother touching this class. its not our code. we just use it. so dont touch it. dont even look at it. just use it. dont even read it. just use it. dont even think about it. just use it. dont even breathe it in. just use it. dont even blink at it. just use it. dont even think about touching it. just ate it.
+// holly auto correct. we didnt wrote the line above, but it tracks. -pon
+// srsly tho, this class is a train wreck. hope it wasn't made by human. -pon 
 
 class Meja : public Bentuk {
     private:
@@ -50,6 +44,7 @@ class Meja : public Bentuk {
         if (sprite_) Jendela.draw(*sprite_);
         else         Jendela.draw(wujud_meja);
     }
+
     // 'tekstur' harus tetap hidup selama Meja dipakai (sprite hanya menyimpan pointer).
     void pasangTekstur(const sf::Texture& tekstur, Koordinat posisiGambar) {
         sprite_.emplace(tekstur);
