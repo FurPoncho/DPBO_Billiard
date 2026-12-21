@@ -391,7 +391,7 @@ int oldmain() {
                         sedangPause = !sedangPause;
                     } 
                     else if ((wasit.getState() == GameState::GameOver || sedangPause) &&
-                             kotakTombolRestart.contains(posisiKlik)) {
+                             kotakTombolRestart.contains(posisiKlik)) { // reset later -pon
                         
                         wasit = GameLogic(lubangBilliard, titikAwalPutih, titikApex);
                         totalDetikBerjalan = 0.f;
@@ -418,8 +418,8 @@ int oldmain() {
             }
         }
 
-        const int jumlahAktifSebelum = hitungBolaAktif(daftarBola);
-        if (!sedangPause) {
+        const int jumlahAktifSebelum = hitungBolaAktif(daftarBola); //added in process -pon
+        if (!sedangPause) { //added in update -pon
             wasit.update(daftarBola, deltatime);
             stick.update(deltatime);
             totalDetikBerjalan += deltatime;

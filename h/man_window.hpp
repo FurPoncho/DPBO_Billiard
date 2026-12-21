@@ -106,7 +106,7 @@ void Manage_Window::windowDraw(const sf::Drawable& drawable, const sf::RenderSta
 {
     window.draw(drawable,states);
 }
-void Manage_Window::windowCDisplay()
+void Manage_Window::windowCDisplay() // i just realized there's a random C in there. -pon 12:51 21/12/2026
 {
     window.display();
 }

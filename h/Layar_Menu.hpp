@@ -41,7 +41,7 @@ class Layar_Menu : public Layar {
         the_context->the_asset->AddTexture(13,"assets/bg/Layar_Menu_3.png");
         
         sf::Sprite sprite1(the_context->the_asset->GetTexture(10));
-        sprites.push_back(sprite1);
+        sprites.push_back(sprite1); // [0] menu bg
                
         if (!(the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing)){
             the_context->the_asset->sounds[0]->play();
@@ -59,16 +59,6 @@ class Layar_Menu : public Layar {
     void Process() override
     {
         while (const std::optional event = the_context->the_window->getWindowEvent()){
-            sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
-            if (clickBox[0].contains(mouseloc)){
-                mode_layar_baru = 1;
-            } else if (clickBox[1].contains(mouseloc)){
-                mode_layar_baru = 2;
-            } else if (clickBox[2].contains(mouseloc)){
-                mode_layar_baru = 3;
-            } 
-
-
             if (event->is<sf::Event::Closed>()){
             the_context->the_layar->HapusSemua();
             }
@@ -76,7 +66,34 @@ class Layar_Menu : public Layar {
                 std::cout<<"resizing\n";
                 the_context->the_window->adjustLetterbox();
             }
-            else if (const auto* terpencet = event->getIf<sf::Event::KeyPressed>()){
+            else if (const auto* clicked = event->getIf<sf::Event::MouseMoved>()){ //move
+                sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
+                if (clickBox[0].contains(mouseloc)){
+                    mode_layar_baru = 1;
+                } else if (clickBox[1].contains(mouseloc)){
+                    mode_layar_baru = 2;
+                } else if (clickBox[2].contains(mouseloc)){
+                    mode_layar_baru = 3;
+                } 
+            } 
+            else if (const auto* clicked = event->getIf<sf::Event::MouseButtonPressed>()){
+                if (clicked->button == sf::Mouse::Button::Left) {
+                    const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
+                    if (clickBox[0].contains(clickPoint)){
+                        mode_layar_baru = 1;
+                        confirm = true;
+                    } else if (clickBox[1].contains(clickPoint)){
+                        mode_layar_baru = 2;
+                        confirm = true;
+                    } else if (clickBox[2].contains(clickPoint)){
+                        mode_layar_baru = 3;
+                        confirm = true;
+                    } else {
+                        mode_layar_baru = 0;
+                    } 
+                }
+            }
+            else if (const auto* terpencet = event->getIf<sf::Event::KeyPressed>()){ //press
                 std::cout<<"terpencet haha: "<<sf::Keyboard::getDescription(terpencet->scancode).toAnsiString()<<"\n";
                 // check the scancodes
                 switch (terpencet->scancode)
@@ -107,23 +124,7 @@ class Layar_Menu : public Layar {
                 default:
                     break;
                 }
-            } else if (const auto* clicked = event->getIf<sf::Event::MouseButtonPressed>()){
-                if (clicked->button == sf::Mouse::Button::Left) {
-                    const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
-                    if (clickBox[0].contains(clickPoint)){
-                        mode_layar_baru = 1;
-                        confirm = true;
-                    } else if (clickBox[1].contains(clickPoint)){
-                        mode_layar_baru = 2;
-                        confirm = true;
-                    } else if (clickBox[2].contains(clickPoint)){
-                        mode_layar_baru = 3;
-                        confirm = true;
-                    } else {
-                        mode_layar_baru = 0;
-                    } 
-                }
-            }
+            } 
         }   
     };
 

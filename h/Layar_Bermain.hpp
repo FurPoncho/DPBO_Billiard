@@ -4,6 +4,7 @@
 #include <h/Context.hpp>
 #include "h/man_measure.hpp"
 #include "h/Extra.hpp"
+#include "h/Layar_Pause.hpp"
 
 #include <not_our_h/Meja.hpp>
 #include <not_our_h/game_logic.hpp>
@@ -47,6 +48,9 @@ class Layar_Bermain : public Layar {
     
     float totalRunTime;
 
+    extra::EfekSuara sfx;
+    bool adaAudio;
+
     public:
     Layar_Bermain (std::shared_ptr<Context> &context): the_context(context){}
     ~Layar_Bermain(){}
@@ -54,7 +58,10 @@ class Layar_Bermain : public Layar {
     void Init() override
     {
         totalRunTime = 0.f;
-        lets_back,lets_pause,lets_reset,hoverPause = false;
+        lets_back = false;
+        lets_pause = false;
+        lets_reset = false;
+        hoverPause = false;
         p1 = 0;
         p2 = 0;
         
@@ -129,28 +136,37 @@ class Layar_Bermain : public Layar {
         Koordinat titikAwalPutih = the_ukur.get_CueStartPos();
         Koordinat titikApex = the_ukur.footSpot();
         wasit = std::move(std::make_shared<GameLogic>(lubangBilliard, titikAwalPutih, titikApex));
+
+        adaAudio = sfx.muat(
+            "assets/sfx_billiard/bola_hit3.wav",
+            "assets/sfx_billiard/bola_tabrak2.wav",
+            "assets/sfx_billiard/bola_masuk.wav"
+        );
     }
 
     void Process() override 
     {
-        while (const std::optional event = the_context->the_window->getWindowEvent()){
-            sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
-            if (clickBox[0].contains(mouseloc)){
-                hoverPause = true;
-            } else {
-                hoverPause = false;
-                if (wasit->getState() == GameState::Aiming) {
-                    stick->setaktif(true);
-                    stick->ArahkankeMouse(the_context->the_window->getMousePosition());
-                }
+        //not our code -pon
+        sf::Vector2f mouseloc = the_context->the_window->getMousePosition();
+        if (clickBox[0].contains(mouseloc)){
+            hoverPause = true;
+        } else {
+            hoverPause = false;
+            if (wasit->getState() == GameState::Aiming) {
+                stick->setaktif(true);
+                stick->ArahkankeMouse(the_context->the_window->getMousePosition());
             }
+        }
 
+        while (const std::optional event = the_context->the_window->getWindowEvent()){
+
+            // bool narik_cue = false;
             if (event->is<sf::Event::Closed>()){
             the_context->the_layar->HapusSemua();
             } else if (event->is<sf::Event::Resized>()){
                 std::cout<<"resizing";
                 the_context->the_window->adjustLetterbox();
-            } else if (const auto* pressed_key = event->getIf<sf::Event::KeyPressed>()){
+            } else if (const auto* pressed_key = event->getIf<sf::Event::KeyPressed>()){ //press
                 std::cout<<"pressed_key: "<<sf::Keyboard::getDescription(pressed_key->scancode).toAnsiString()<<"\n";
                 // check the scancodes
                 switch (pressed_key->scancode)
@@ -158,6 +174,7 @@ class Layar_Bermain : public Layar {
                 case sf::Keyboard::Scancode::F11:
                     the_context->the_window->fullScreen();
                     the_context->the_window->adjustLetterbox();
+                    break;
                 case sf::Keyboard::Scancode::P:
                     if (the_context->the_asset->sounds[0]->getStatus() == sf::SoundSource::Status::Playing)
                     {
@@ -169,6 +186,7 @@ class Layar_Bermain : public Layar {
                     break;    
                 case sf::Keyboard::Scancode::O:
                     lets_pause = true;
+                    break;
                 default:
                     break;
                 }
@@ -177,16 +195,35 @@ class Layar_Bermain : public Layar {
                     const sf::Vector2f clickPoint = the_context->the_window->clickWhere(clicked);
                     if (clickBox[0].contains(clickPoint)){
                         lets_pause = true;
-                    } else {
-                        
+                    } else if (wasit->getState() == GameState::Aiming) {
+                        stick->mulaiTarik();
+                        // narik_cue = true;
                     } 
                 }
-            } else if (const auto* clicked = event->getIf<sf::Event::MouseButtonReleased>()){
-                if (clicked->button == sf::Mouse::Button::Left) {
-
-                }            
+            } else if (const auto* unclick = event->getIf<sf::Event::MouseButtonReleased>()){
+                // if (narik_cue){
+                    if (unclick->button == sf::Mouse::Button::Left && wasit->getState() == GameState::Aiming) {
+                        sf::Vector2f dorongan = stick->lepas_tembak(); 
+                        if (dorongan.x != 0.f || dorongan.y != 0.f) {
+                            daftarBola[0].pukul(dorongan);
+                            wasit->onShotTaken(daftarBola);
+                            sfx.pukul->play();
+                        }
+                    }            
+                // }
             }
-        }                
+        }    
+        
+        const int jumlahAktifSebelum = extra::hitungBolaAktif(daftarBola);        
+
+        if (wasit->getCurrentPlayer() == 1) {
+            p1 = 1;
+            p2 = 0;
+        } else if (wasit->getCurrentPlayer() == 2) {
+            p1 = 0;
+            p2 = 1;
+        } else {p1=0;p2=0;}
+
     }
 
     void Update(const sf::Time& deltaTime) override
@@ -197,8 +234,8 @@ class Layar_Bermain : public Layar {
             sprites_ui[4].setTexture(the_context->the_asset->GetTexture(57),true);
         }
         if (lets_pause){
-            // the_context->the_layar->Tambah(std::make_unique<layar_Pause>(the_context));
-            std::cout << "Layar_Pause blm dibuat\n";
+            std::cout << "lets pause\n";
+            the_context->the_layar->Tambah(std::make_unique<Layar_Pause>(the_context));
             lets_pause = false;
         }
 
@@ -208,25 +245,25 @@ class Layar_Bermain : public Layar {
             sprites_ui[2].setTexture(the_context->the_asset->GetTexture(51),true);
             sprites_ui[2].setPosition({15.f-1.f,15.f-1.f});        
             break;
-            case 1:
+        case 1:
             sprites_ui[2].setTexture(the_context->the_asset->GetTexture(52),true);
             sprites_ui[2].setPosition({5.f-1.f,5.f-1.f});        
             break;
-            default:
+        default:
             break;
         }
         
         switch (p2)
         {
-            case 0:
+        case 0:
             sprites_ui[3].setTexture(the_context->the_asset->GetTexture(53),true);
             sprites_ui[3].setPosition({1755.f-1.f,915.f-1.f}); 
             break;
-            case 1:
+        case 1:
             sprites_ui[3].setTexture(the_context->the_asset->GetTexture(54),true);
             sprites_ui[3].setPosition({1755.f-1.f,915.f-1.f}); 
             break;
-            default:
+        default:
             break;
         }
 
@@ -249,6 +286,25 @@ class Layar_Bermain : public Layar {
             }
         }
         the_context->the_window->windowDraw(stick->getSprite());
+
+        // not our code below -pon
+        sf::VertexArray garisBantu(sf::PrimitiveType::Lines, 2);
+        if (wasit->getState() == GameState::Aiming) {
+            sf::Vector2f posisiBolaPutih = daftarBola[0].getPosisiSFML();
+            sf::Vector2f arahBidik = the_context->the_window->getMousePosition() - posisiBolaPutih;
+            float panjangArah = std::sqrt(arahBidik.x * arahBidik.x + arahBidik.y * arahBidik.y);
+            if (panjangArah > 1.f) {
+                sf::Vector2f arahSatuan = arahBidik / panjangArah;
+                const float PANJANG_GARIS_BANTU = 1200.f;
+                garisBantu[0].position = posisiBolaPutih;
+                garisBantu[0].color    = sf::Color(255, 255, 255, 180);
+                garisBantu[1].position = posisiBolaPutih + arahSatuan * PANJANG_GARIS_BANTU;
+                garisBantu[1].color    = sf::Color(255, 255, 255, 0);
+                the_context->the_window->windowDraw(garisBantu);
+            }
+        }
+
+
         the_context->the_window->windowCDisplay();
     }
 };

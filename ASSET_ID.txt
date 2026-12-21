@@ -36,6 +36,11 @@ p2:
 90 = Layar_Pengaturan_...
 
 
+Layar pause
+110-113 bg
+121-130 volume box
+131-132 Mute box
+
 BUFFERS
 1 = bgm_utama.ogg || loaf
 2 = hotel

@@ -7,6 +7,7 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
+#include <SFML/Audio/Listener.hpp>
 
 #include <iostream>
 
@@ -16,7 +17,7 @@ class Manage_asset {
     public:
         std::vector<std::shared_ptr<sf::Sound>> sounds;
 
-        Manage_asset(){}
+        Manage_asset(){mute = false; volume = 100.f;}
         ~Manage_asset(){}
 
         void AddTexture(int id, const std::string &filePath, bool wantRepeated = false){
@@ -61,10 +62,28 @@ class Manage_asset {
                 throw std::runtime_error("SoundBuffer not found for id: " + std::to_string(id));
             // return *(buffers.at(id).get());
         };
-            
+        
+        void SetVolume(float new_vol){
+            volume = new_vol;
+            if (!mute) sf::Listener::setGlobalVolume(new_vol);
+        }
+        float GetVolume() {
+            return volume;
+        }
+        void SetMute(){
+            mute = !mute;
+            if (mute) sf::Listener::setGlobalVolume(0.f);
+            else sf::Listener::setGlobalVolume(volume);
+        }
+        bool GetMute(){
+            return mute;
+        }
     private:
         std::map<int,std::unique_ptr<sf::Texture>> textures;
         std::map<int,std::unique_ptr<sf::Font>> fonts;
         std::map<int,std::unique_ptr<sf::SoundBuffer>> buffers; 
+
+        bool mute;
+        float volume;
         
 };
