@@ -33,7 +33,8 @@ p2:
 61-75 ball
 
 
-90 = Layar_Pengaturan_...
+Layar_Pengaturan
+90 91 default 1
 
 
 Layar pause
