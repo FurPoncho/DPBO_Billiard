@@ -1,11 +1,14 @@
 #pragma once
 #include <vector>
 #include <map>
+#include <memory>
+#include <string>
+
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
 
-
+#include <iostream>
 
 
 
@@ -20,30 +23,43 @@ class Manage_asset {
             auto texture = std::make_unique<sf::Texture>();
             if (texture->loadFromFile(filePath)){
                 texture->setRepeated(wantRepeated);
+                texture->setSmooth(true); //just so its the same as mufty's code
                 textures[id]=std::move(texture);
-            }
+            } else std::cout<< "failed to load texture from : " <<filePath<<"\n"; 
         };
         void AddFont(int id, const std::string &filePath){
             auto font = std::make_unique<sf::Font>();
             if (font->openFromFile(filePath)){
                 fonts[id]=std::move(font);
-            }
+            }else std::cout<< "failed to load font from : " <<filePath<<"\n"; 
         };
         void AddSoundBuffer(int id,const std::string &filePath){
             auto buffer = std::make_unique<sf::SoundBuffer>();
             if (buffer->loadFromFile(filePath)){
                 buffers[id]=std::move(buffer);
-            }
+            }else std::cout<< "failed to load soundbuffer from : " <<filePath<<"\n"; 
         }
 
         const sf::Texture &GetTexture(int id) const{
-            return *(textures.at(id).get());
+            if(sf::Texture* tex = textures.at(id).get())
+                return *tex;
+            else
+                throw std::runtime_error("Texture not found for id: " + std::to_string(id));
+            // return *(textures.at(id).get());
         };
         const sf::Font &GetFont(int id) const{
-            return *(fonts.at(id).get());
+            if(sf::Font* font = fonts.at(id).get())
+                return *font;
+            else
+                throw std::runtime_error("Font not found for id: " + std::to_string(id));
+            // return *(fonts.at(id).get());
         };
         const sf::SoundBuffer &GetBuffer(int id) const{
-            return *(buffers.at(id).get());
+            if(sf::SoundBuffer* buffer = buffers.at(id).get())
+                return *buffer;
+            else
+                throw std::runtime_error("SoundBuffer not found for id: " + std::to_string(id));
+            // return *(buffers.at(id).get());
         };
             
     private:
